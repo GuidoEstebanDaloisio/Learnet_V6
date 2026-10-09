@@ -1,0 +1,220 @@
+import { Request, Response } from 'express';
+import { Types } from 'mongoose';
+import { SessionStatus, Session, Mentorship, Unavailability, Review, User, Topic } from '../models';
+import { badRequest, conflict, forbidden, notFound } from '../utils/AppError';
+import { assertObjectId, parseDate, searchRegex } from '../utils/helpers';
+import { assertSlotFree, endOf, freeSlots, hasUnavailabilityOverlap } from '../services/availability';
+import { refreshMentorRating } from '../services/ratings';
+import { logger } from '../utils/logger';
+
+const POPULATE = [
+  { path: 'mentorship', select: 'title description topics', populate: { path: 'topics', select: 'name' } },
+  { path: 'mentor', select: 'firstName lastName avatar' },
+  { path: 'student', select: 'firstName lastName avatar' },
+];
+
+function validLink(link: unknown) {
+  const value = String(link ?? '').trim();
+  if (!/^https?:\/\/\S+$/i.test(value)) throw badRequest('Ingresá un link válido (que empiece con http:// o https://)');
+  return value;
+}
+
+/** Oculta el link de la reunión al alumno hasta que llegue la fecha y hora de la sesión */
+function hideLinkForStudent<T extends { date: Date; meetingLink?: string }>(s: T, role: string): T {
+  if (role === 'student' && new Date(s.date).getTime() > Date.now()) return { ...s, meetingLink: '', linkLocked: true };
+  return s;
+}
+
+/** Filtro de búsqueda por mentoría, tema o nombre de la contraparte */
+async function searchFilter(search: unknown, role: string) {
+  const rx = searchRegex(search);
+  if (!rx) return {};
+  const topicIds = await Topic.find({ name: rx }).distinct('_id');
+  const mentorshipIds = await Mentorship.find({ $or: [{ title: rx }, { description: rx }, { topics: { $in: topicIds } }] }).distinct('_id');
+  const userIds = await User.find({ $or: [{ firstName: rx }, { lastName: rx }] }).distinct('_id');
+  const other = role === 'mentor' ? 'student' : 'mentor';
+  return { $or: [{ mentorship: { $in: mentorshipIds } }, { [other]: { $in: userIds } }] };
+}
+
+const ownerField = (role: string) => (role === 'mentor' ? 'mentor' : 'student');
+
+// ---------- Alumno ----------
+
+/** Horarios libres para solicitar una mentoría en un día dado */
+export async function availableSlots(req: Request, res: Response) {
+  const mentorship = await Mentorship.findOne({ _id: assertObjectId(req.query.mentorshipId, 'Mentoría'), deleted: false });
+  if (!mentorship) throw notFound('Mentoría no encontrada');
+  let studentId = req.user!.id;
+  let enforce = true;
+  // El mentor también lo usa para "Programar nueva sesión" (sin restricción de horario laboral)
+  if (req.user!.role === 'mentor') {
+    if (String(mentorship.mentor) !== req.user!.id) throw forbidden();
+    studentId = assertObjectId(req.query.studentId, 'Alumno');
+    enforce = false;
+  }
+  res.json(await freeSlots(mentorship.mentor, studentId, String(req.query.day ?? ''), enforce));
+}
+
+export async function requestSession(req: Request, res: Response) {
+  const { mentorshipId, date, message } = req.body ?? {};
+  const mentorship = await Mentorship.findOne({ _id: assertObjectId(mentorshipId, 'Mentoría'), deleted: false });
+  if (!mentorship) throw notFound('Mentoría no encontrada');
+  const start = parseDate(date, 'Fecha y hora');
+  await assertSlotFree({ mentorId: mentorship.mentor, studentId: req.user!.id, start });
+
+  const session = await Session.create({
+    mentorship: mentorship._id,
+    mentor: mentorship.mentor,
+    student: req.user!.id,
+    date: start,
+    endDate: endOf(start),
+    message: String(message ?? '').trim(),
+  });
+  logger.info(`Solicitud ${session._id} creada por alumno ${req.user!.id}`);
+  res.status(201).json(await session.populate(POPULATE));
+}
+
+export async function rateSession(req: Request, res: Response) {
+  const session = await Session.findById(assertObjectId(req.params.id));
+  if (!session) throw notFound('Sesión no encontrada');
+  if (String(session.student) !== req.user!.id) throw forbidden('Solo el alumno de la sesión puede calificarla');
+  if (session.status !== 'finished') throw badRequest('Solo se pueden calificar sesiones finalizadas');
+  if (session.reviewed || (await Review.exists({ session: session._id }))) throw conflict('Ya calificaste esta sesión');
+  const rating = Number(req.body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw badRequest('La calificación debe ser de 1 a 5');
+
+  const review = await Review.create({
+    session: session._id,
+    mentorship: session.mentorship,
+    mentor: session.mentor,
+    student: session.student,
+    rating,
+    comment: String(req.body?.comment ?? '').trim(),
+  });
+  session.reviewed = true;
+  await session.save();
+  await refreshMentorRating(session.mentor);
+  res.status(201).json(review);
+}
+
+// ---------- Mentor ----------
+
+/** Solicitudes pendientes recibidas por el mentor */
+export async function pendingRequests(req: Request, res: Response) {
+  const items = await Session.find({ mentor: req.user!.id, status: 'pending', date: { $gte: new Date() } })
+    .populate(POPULATE)
+    .sort({ date: 1 })
+    .lean();
+  res.json(items);
+}
+
+async function ownSessionAsMentor(req: Request) {
+  const s = await Session.findById(assertObjectId(req.params.id));
+  if (!s) throw notFound('Sesión no encontrada');
+  if (String(s.mentor) !== req.user!.id) throw forbidden('Esta sesión no es tuya');
+  return s;
+}
+
+export async function acceptRequest(req: Request, res: Response) {
+  const s = await ownSessionAsMentor(req);
+  if (s.status !== 'pending') throw badRequest('La solicitud ya fue respondida');
+  if (s.date.getTime() <= Date.now()) throw badRequest('La fecha de la solicitud ya pasó');
+  s.meetingLink = validLink(req.body?.meetingLink);
+  // Por si mientras tanto se programó otra cosa en ese horario
+  const clash = await Session.exists({
+    _id: { $ne: s._id },
+    status: 'scheduled',
+    $or: [{ mentor: { $in: [s.mentor, s.student] } }, { student: { $in: [s.mentor, s.student] } }],
+    date: { $lt: s.endDate },
+    endDate: { $gt: s.date },
+  });
+  if (clash) throw conflict('Ya hay una sesión programada que se superpone con este horario');
+  if (await hasUnavailabilityOverlap(s.mentor, s.date, s.endDate))
+    throw conflict('Marcaste ese horario como fuera de servicio');
+  s.status = 'scheduled';
+  await s.save();
+  // Otras solicitudes pendientes en el mismo horario del mentor se rechazan
+  await Session.updateMany(
+    { _id: { $ne: s._id }, mentor: s.mentor, status: 'pending', date: { $lt: s.endDate }, endDate: { $gt: s.date } },
+    { status: 'rejected' },
+  );
+  res.json(await s.populate(POPULATE));
+}
+
+export async function rejectRequest(req: Request, res: Response) {
+  const s = await ownSessionAsMentor(req);
+  if (s.status !== 'pending') throw badRequest('La solicitud ya fue respondida');
+  s.status = 'rejected';
+  await s.save();
+  res.json({ message: 'Solicitud rechazada' });
+}
+
+export async function updateLink(req: Request, res: Response) {
+  const s = await ownSessionAsMentor(req);
+  if (s.status !== 'scheduled') throw badRequest('Solo se puede cambiar el link de sesiones programadas');
+  s.meetingLink = validLink(req.body?.meetingLink);
+  await s.save();
+  res.json(await s.populate(POPULATE));
+}
+
+export async function finishSession(req: Request, res: Response) {
+  const s = await ownSessionAsMentor(req);
+  if (s.status !== 'scheduled') throw badRequest('Solo se pueden finalizar sesiones programadas');
+  if (s.date.getTime() > Date.now()) throw badRequest('No podés finalizar una sesión que todavía no empezó');
+  s.status = 'finished';
+  await s.save();
+  res.json(await s.populate(POPULATE));
+}
+
+/** Programar una sesión extra de una mentoría con el mismo alumno (sin nueva solicitud) */
+export async function scheduleExtra(req: Request, res: Response) {
+  const base = await ownSessionAsMentor(req);
+  const mentorship = await Mentorship.findOne({ _id: base.mentorship, deleted: false });
+  if (!mentorship) throw badRequest('La mentoría ya no existe');
+  const start = parseDate(req.body?.date, 'Fecha y hora');
+  await assertSlotFree({ mentorId: base.mentor, studentId: base.student, start, enforceSchedule: false });
+  const link = req.body?.meetingLink ? validLink(req.body.meetingLink) : base.meetingLink;
+  const s = await Session.create({
+    mentorship: base.mentorship,
+    mentor: base.mentor,
+    student: base.student,
+    date: start,
+    endDate: endOf(start),
+    status: 'scheduled',
+    meetingLink: link,
+  });
+  res.status(201).json(await s.populate(POPULATE));
+}
+
+// ---------- Ambos ----------
+
+/** Historial: sesiones programadas y finalizadas */
+export async function history(req: Request, res: Response) {
+  const { status, sort, search } = req.query;
+  const role = req.user!.role;
+  const statuses: SessionStatus[] = status === 'finished' ? ['finished'] : status === 'scheduled' ? ['scheduled'] : ['scheduled', 'finished'];
+  const items = await Session.find({
+    [ownerField(role)]: req.user!.id,
+    status: { $in: statuses },
+    ...(await searchFilter(search, role)),
+  })
+    .populate(POPULATE)
+    .sort({ date: sort === 'oldest' ? 1 : -1 })
+    .lean();
+  res.json(items.map((s) => hideLinkForStudent(s, role)));
+}
+
+/** Agenda: sesiones programadas + períodos fuera de servicio (para el calendario) */
+export async function agenda(req: Request, res: Response) {
+  const { sort, search } = req.query;
+  const role = req.user!.role;
+  const owner = new Types.ObjectId(req.user!.id);
+  const [sessions, unavailability] = await Promise.all([
+    Session.find({ [ownerField(role)]: owner, status: 'scheduled', ...(await searchFilter(search, role)) })
+      .populate(POPULATE)
+      .sort({ date: sort === 'farthest' ? -1 : 1 })
+      .lean(),
+    role === 'mentor' ? Unavailability.find({ mentor: owner }).sort({ from: 1 }).lean() : Promise.resolve([]),
+  ]);
+  res.json({ sessions: sessions.map((s) => hideLinkForStudent(s, role)), unavailability });
+}
