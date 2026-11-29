@@ -9,6 +9,7 @@ import EmptyState from '../components/EmptyState';
 import TopicRequestModal from '../components/modals/TopicRequestModal';
 import { fmtDate } from '../utils/format';
 import type { Mentorship, Topic } from '../types';
+import { validated } from '../utils/forms';
 
 export default function MyMentorships() {
   const { message } = App.useApp();
@@ -34,7 +35,8 @@ export default function MyMentorships() {
   };
 
   const save = async () => {
-    const v = await form.validateFields();
+    const v = await validated(form);
+    if (!v) return;
     try {
       if (editing === 'new') await mentorshipsApi.create(v);
       else if (editing) await mentorshipsApi.update(editing._id, v);

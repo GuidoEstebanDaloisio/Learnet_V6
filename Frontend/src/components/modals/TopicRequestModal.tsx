@@ -1,13 +1,15 @@
 import { App, Form, Input, Modal } from 'antd';
 import { requestsApi } from '../../api';
 import { errorMessage } from '../../api/client';
+import { validated } from '../../utils/forms';
 
 export default function TopicRequestModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form] = Form.useForm();
   const { message } = App.useApp();
 
   const submit = async () => {
-    const v = await form.validateFields();
+    const v = await validated(form);
+    if (!v) return;
     try {
       await requestsApi.topic(v.topicName, v.topicDescription);
       message.success('Pedido enviado. Cuando un administrador lo apruebe vas a poder usar el tema.');

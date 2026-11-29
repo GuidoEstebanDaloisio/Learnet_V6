@@ -117,10 +117,16 @@ a { color: inherit; }
 .session-card__when { font-family: var(--f-heading); font-weight: 700; color: var(--c-ink); }
 .agenda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
 @media (max-width: 1000px) { .agenda { grid-template-columns: 1fr; } }
+.cal-header { display: flex; align-items: center; gap: 8px; padding: 0 0 12px; }
+.cal-header__month { width: 190px; }
+.cal-header__month input { font-family: var(--f-heading); font-weight: 700; font-size: 18px !important; color: var(--c-ink) !important; text-align: center; cursor: pointer; }
+/* Sin día elegido: AntD igual marca la fecha que usa para mostrar el mes; se oculta esa marca */
+.cal--no-selection .ant-picker-cell-selected .ant-picker-calendar-date { background: transparent !important; }
+.cal--no-selection .ant-picker-cell-selected .ant-picker-calendar-date-value { color: var(--c-text) !important; }
 .cal-cell { display: flex; flex-direction: column; gap: 2px; }
 .cal-dot { font-size: 11px; line-height: 1.3; padding: 1px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-dot--session { background: var(--c-ink-soft); color: var(--c-ink); }
-.cal-dot--off { background: #F8E1DD; color: var(--c-danger); }
+.cal-dot--off { background: #F8E1DD; color: var(--c-danger); white-space: normal; cursor: pointer; }
 
 /* ---------- Dashboard ---------- */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }

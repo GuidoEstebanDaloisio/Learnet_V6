@@ -11,6 +11,7 @@ import UserAvatar from '../../components/UserAvatar';
 import { fmtBirth, fmtDate, fullName, roleLabel } from '../../utils/format';
 import { birthDateRules } from '../../utils/rules';
 import type { Role, User } from '../../types';
+import { validated } from '../../utils/forms';
 
 const ROLE_OPTIONS = [
   { value: 'mentor', label: 'Mentores' },
@@ -71,7 +72,8 @@ export default function Users() {
   };
 
   const createAdmin = async () => {
-    const v = await form.validateFields();
+    const v = await validated(form);
+    if (!v) return;
     try {
       await usersApi.createAdmin({ ...v, birthDate: (v.birthDate as Dayjs).format('YYYY-MM-DD') });
       message.success('Administrador creado');
@@ -168,7 +170,9 @@ export default function Users() {
         cancelText="Cancelar"
         onCancel={() => setDeletingAdmin(null)}
         onOk={async () => {
-          const { credential } = await credForm.validateFields();
+          const vals = await validated(credForm);
+          if (!vals) return;
+          const { credential } = vals;
           await doDelete(deletingAdmin!, credential);
         }}
         forceRender

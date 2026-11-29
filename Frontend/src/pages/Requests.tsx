@@ -9,6 +9,7 @@ import UserAvatar from '../components/UserAvatar';
 import TopicChips from '../components/TopicChips';
 import { fmtDateTime, fullName } from '../utils/format';
 import type { Session } from '../types';
+import { validated } from '../utils/forms';
 
 /** Solicitudes de sesión recibidas (solo mentores) */
 export default function Requests() {
@@ -24,7 +25,9 @@ export default function Requests() {
   useEffect(load, [load]);
 
   const accept = async () => {
-    const { meetingLink } = await form.validateFields();
+    const vals = await validated(form);
+    if (!vals) return;
+    const { meetingLink } = vals;
     try {
       await sessionsApi.accept(accepting!._id, meetingLink);
       message.success('Sesión confirmada. Ya está en tu agenda.');

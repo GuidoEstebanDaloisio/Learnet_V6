@@ -8,6 +8,7 @@ import PageHead from '../../components/PageHead';
 import { fmtDateTime, fullName } from '../../utils/format';
 import { statusColors } from '../../theme/theme';
 import type { AdminRequest, UserRef } from '../../types';
+import { validated } from '../../utils/forms';
 
 const FILTERS = [
   { value: 'pending', label: 'Pendientes' },
@@ -88,7 +89,8 @@ export default function AdminRequests() {
         key="acc"
         type="primary"
         onClick={async () => {
-          const v = await topicForm.validateFields();
+          const v = await validated(topicForm);
+          if (!v) return;
           await run(() => requestsApi.acceptTopic(detail._id, v), `Tema "${v.name}" creado`);
         }}
       >

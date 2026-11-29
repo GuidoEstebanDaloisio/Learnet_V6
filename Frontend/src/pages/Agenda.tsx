@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { App, Button, Calendar, Card, Input, Popconfirm, Form, Modal, Select, Skeleton, Tag, Tooltip } from 'antd';
-import { CalendarOutlined, LinkOutlined, PlusOutlined, CheckOutlined, StopOutlined } from '@ant-design/icons';
+import { App, Button, Calendar, Card, DatePicker, Input, Popconfirm, Form, Modal, Select, Skeleton, Tag, Tooltip } from 'antd';
+import { CalendarOutlined, LinkOutlined, PlusOutlined, CheckOutlined, StopOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { sessionsApi, unavailabilityApi } from '../api';
 import { errorMessage } from '../api/client';
@@ -10,8 +10,17 @@ import EmptyState from '../components/EmptyState';
 import SessionCard from '../components/SessionCard';
 import OutOfServiceModal from '../components/modals/OutOfServiceModal';
 import ExtraSessionModal from '../components/modals/ExtraSessionModal';
-import { fmtDateTime, fmtTime } from '../utils/format';
+import { fmtDateTime, fmtPeriod, fmtTime } from '../utils/format';
 import type { Session, Unavailability } from '../types';
+import { validated } from '../utils/forms';
+
+/** Etiqueta del calendario para un período fuera de servicio en un día dado */
+function offLabel(u: Unavailability, d: Dayjs) {
+  const start = dayjs(u.from).isAfter(d.startOf('day')) ? dayjs(u.from) : d.startOf('day');
+  const end = dayjs(u.to).isBefore(d.add(1, 'day').startOf('day')) ? dayjs(u.to) : d.add(1, 'day').startOf('day');
+  const wholeDay = start.isSame(d.startOf('day')) && end.isSame(d.add(1, 'day').startOf('day'));
+  return wholeDay ? 'Fuera todo el día' : `Fuera ${start.format('HH:mm')} a ${end.isSame(d.add(1, 'day').startOf('day')) ? '24:00' : end.format('HH:mm')}`;
+}
 
 export default function Agenda() {
   const user = useCurrentUser()!;
@@ -71,7 +80,9 @@ export default function Agenda() {
   };
 
   const saveLink = async () => {
-    const { meetingLink } = await linkForm.validateFields();
+    const vals = await validated(linkForm);
+    if (!vals) return;
+    const { meetingLink } = vals;
     try {
       await sessionsApi.updateLink(linkFor!._id, meetingLink);
       message.success('Link actualizado');
@@ -142,12 +153,33 @@ export default function Agenda() {
         <section aria-label="Calendario">
           <Card>
             <Calendar
-              value={selectedDay ?? panel}
-              onPanelChange={(d) => setPanel(d)}
+              className={selectedDay?.isSame(panel, 'month') ? undefined : 'cal--no-selection'}
+              value={selectedDay && selectedDay.isSame(panel, 'month') ? selectedDay : panel}
               onSelect={(d, info) => {
-                if (info.source === 'date') setSelectedDay(selectedDay && d.isSame(selectedDay, 'day') ? null : d);
-                else setPanel(d);
+                if (info.source !== 'date') return;
+                setSelectedDay(selectedDay && d.isSame(selectedDay, 'day') ? null : d);
+                if (!d.isSame(panel, 'month')) setPanel(d); // clic en un día gris del mes anterior/siguiente
               }}
+              headerRender={() => (
+                <div className="cal-header">
+                  <Button aria-label="Mes anterior" icon={<LeftOutlined />} onClick={() => setPanel(panel.subtract(1, 'month'))} />
+                  <DatePicker
+                    picker="month"
+                    allowClear={false}
+                    value={panel}
+                    onChange={(d) => d && setPanel(d)}
+                    format={(d) => d.format('MMMM YYYY').replace(/^./, (c) => c.toUpperCase())}
+                    variant="borderless"
+                    suffixIcon={null}
+                    className="cal-header__month"
+                    aria-label="Elegir mes"
+                  />
+                  <Button aria-label="Mes siguiente" icon={<RightOutlined />} onClick={() => setPanel(panel.add(1, 'month'))} />
+                  <Button onClick={() => setPanel(dayjs())} disabled={panel.isSame(dayjs(), 'month')} style={{ marginLeft: 'auto' }}>
+                    Hoy
+                  </Button>
+                </div>
+              )}
               cellRender={(d, info) => {
                 if (info.type !== 'date') return info.originNode;
                 const ss = sessionsOn(d);
@@ -163,13 +195,13 @@ export default function Agenda() {
                       <Popconfirm
                         key={u._id}
                         title="Fuera de servicio"
-                        description={`${fmtDateTime(u.from)} a ${fmtDateTime(u.to)}. ¿Volver a estar disponible?`}
+                        description={`${fmtPeriod(u)}. ¿Volver a estar disponible?`}
                         okText="Volver a disponible"
                         cancelText="Cerrar"
                         onConfirm={() => removeOff(u)}
                       >
                         <span className="cal-dot cal-dot--off" role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}>
-                          Fuera de servicio
+                          {offLabel(u, d)}
                         </span>
                       </Popconfirm>
                     ))}

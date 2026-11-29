@@ -3,6 +3,7 @@ import { sessionsApi } from '../../api';
 import { errorMessage } from '../../api/client';
 import { fullName } from '../../utils/format';
 import type { Session } from '../../types';
+import { validated } from '../../utils/forms';
 
 const LABELS = ['Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'];
 
@@ -11,7 +12,8 @@ export default function RateModal({ session, onClose, onDone }: { session: Sessi
   const { message } = App.useApp();
 
   const submit = async () => {
-    const values = await form.validateFields();
+    const values = await validated(form);
+    if (!values) return;
     try {
       await sessionsApi.review(session!._id, values);
       message.success('¡Gracias! Tu calificación ya es visible en el perfil del mentor.');

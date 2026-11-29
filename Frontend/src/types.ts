@@ -83,6 +83,7 @@ export interface Unavailability {
   _id: string;
   from: string;
   to: string;
+  allDay?: boolean;
 }
 
 export interface AdminRequest {

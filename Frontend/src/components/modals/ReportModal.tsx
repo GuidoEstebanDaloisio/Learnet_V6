@@ -3,13 +3,16 @@ import { requestsApi } from '../../api';
 import { errorMessage } from '../../api/client';
 import { fullName } from '../../utils/format';
 import type { User } from '../../types';
+import { validated } from '../../utils/forms';
 
 export default function ReportModal({ user, onClose }: { user: User | null; onClose: () => void }) {
   const [form] = Form.useForm();
   const { message } = App.useApp();
 
   const submit = async () => {
-    const { reason } = await form.validateFields();
+    const vals = await validated(form);
+    if (!vals) return;
+    const { reason } = vals;
     try {
       await requestsApi.report(user!._id, reason);
       message.success('Denuncia enviada. Un administrador la va a revisar.');

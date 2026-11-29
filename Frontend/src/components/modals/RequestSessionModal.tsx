@@ -5,6 +5,7 @@ import { errorMessage } from '../../api/client';
 import SlotPicker from '../SlotPicker';
 import type { Mentorship } from '../../types';
 import { env } from '../../config/env';
+import { validated } from '../../utils/forms';
 
 interface Props {
   mentorship: Mentorship | null;
@@ -17,7 +18,8 @@ export default function RequestSessionModal({ mentorship, onClose }: Props) {
   const navigate = useNavigate();
 
   const submit = async () => {
-    const values = await form.validateFields();
+    const values = await validated(form);
+    if (!values) return;
     try {
       await sessionsApi.request({ mentorshipId: mentorship!._id, date: values.date, message: values.message });
       message.success('Solicitud enviada. Te avisamos en tu agenda cuando el mentor la acepte.');

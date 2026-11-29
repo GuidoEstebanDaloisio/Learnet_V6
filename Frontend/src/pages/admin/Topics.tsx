@@ -5,6 +5,7 @@ import { topicsApi } from '../../api';
 import { errorMessage } from '../../api/client';
 import PageHead from '../../components/PageHead';
 import type { Topic } from '../../types';
+import { validated } from '../../utils/forms';
 
 const SORTS = [
   { value: 'newest', label: 'Más nuevos' },
@@ -34,7 +35,8 @@ export default function Topics() {
   };
 
   const save = async () => {
-    const v = await form.validateFields();
+    const v = await validated(form);
+    if (!v) return;
     try {
       if (editing === 'new') await topicsApi.create(v);
       else if (editing) await topicsApi.update(editing._id, v);

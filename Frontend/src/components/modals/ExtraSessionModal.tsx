@@ -4,6 +4,7 @@ import { errorMessage } from '../../api/client';
 import SlotPicker from '../SlotPicker';
 import { fullName } from '../../utils/format';
 import type { Session } from '../../types';
+import { validated } from '../../utils/forms';
 
 /** El mentor programa otra sesión de la misma mentoría con el mismo alumno */
 export default function ExtraSessionModal({ base, onClose, onDone }: { base: Session | null; onClose: () => void; onDone: () => void }) {
@@ -11,7 +12,9 @@ export default function ExtraSessionModal({ base, onClose, onDone }: { base: Ses
   const { message } = App.useApp();
 
   const submit = async () => {
-    const { date } = await form.validateFields();
+    const vals = await validated(form);
+    if (!vals) return;
+    const { date } = vals;
     try {
       await sessionsApi.extra(base!._id, date);
       message.success('Nueva sesión programada');

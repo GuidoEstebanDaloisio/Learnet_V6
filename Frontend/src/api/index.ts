@@ -65,7 +65,7 @@ export const sessionsApi = {
 };
 
 export const unavailabilityApi = {
-  create: (body: { date?: string; from?: string; to?: string }) => data<Unavailability>(api.post('/unavailability', body)),
+  create: (body: { day?: string; from?: string; to?: string }) => data<Unavailability>(api.post('/unavailability', body)),
   remove: (id: string) => data(api.delete(`/unavailability/${id}`)),
 };
 

@@ -162,8 +162,9 @@ async function run() {
   for (const m of mentors) await refreshMentorRating(m._id);
 
   // ---------- Fuera de servicio ----------
+  const offDay = at(12, 0); // un día completo fuera de servicio
   await Unavailability.create([
-    { mentor: M.Martín._id, from: at(12, 0), to: at(15, 0) },
+    { mentor: M.Martín._id, from: offDay, to: new Date(offDay.getTime() + 24 * 3600 * 1000), allDay: true },
     { mentor: M.Sofía._id, from: at(1, 9), to: at(1, 13) },
   ]);
 

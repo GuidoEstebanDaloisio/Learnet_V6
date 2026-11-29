@@ -15,6 +15,15 @@ export const birthDay = (d: string) => dayjs(d.slice(0, 10));
 export const fmtBirth = (d?: string) => (d ? birthDay(d).format('DD/MM/YYYY') : '-');
 export const fmtDateTime = (d?: string | Date) => (d ? dayjs(d).format('ddd DD/MM/YYYY · HH:mm') : '-');
 export const fmtTime = (d: string | Date) => dayjs(d).format('HH:mm');
+
+/** Texto de un período fuera de servicio: "Todo el día", "de 09:00 a 13:00" o desde/hasta en días distintos */
+export function fmtPeriod(p: { from: string; to: string; allDay?: boolean }) {
+  const from = dayjs(p.from);
+  const to = dayjs(p.to);
+  if (p.allDay) return `Todo el día, ${from.format('dddd DD/MM/YYYY')}`;
+  if (from.isSame(to.subtract(1, 'minute'), 'day')) return `${from.format('dddd DD/MM/YYYY')}, de ${from.format('HH:mm')} a ${to.format('HH:mm')}`;
+  return `Desde ${fmtDateTime(p.from)} hasta ${fmtDateTime(p.to)}`;
+}
 export const fmtPrice = (n?: number) =>
   n === undefined ? '-' : new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
 
