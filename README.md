@@ -63,7 +63,7 @@ npm run dev         # http://localhost:5173
 | Logueo de errores | Winston en `Backend/src/utils/logger.ts` → `Backend/logs/error.log` y `combined.log`. Los errores del front (ErrorBoundary, errores globales y de API) se envían a `POST /api/logs` |
 | Variables de entorno front y back | `Backend/.env` y `Frontend/.env` (con sus `.env.example`) |
 | Mínimo 5 páginas con ruteo | 14 rutas: Home, Login, Registro, Explorar, Perfil, Editar perfil, Mis mentorías, Solicitudes, Agenda, Historial, Dashboard, Usuarios, Temas, Solicitudes (admin). Ver `Frontend/src/App.tsx` |
-| Mínimo 4 entidades | 7: User, Topic, Mentorship, Session, Review, Unavailability, AdminRequest |
+| Mínimo 4 entidades | 8: User, Topic, Mentorship, Session, Review, Unavailability, AdminRequest, Notification |
 | Diseño centralizado | `Frontend/src/theme/theme.ts`: colores, tipografías, radios y sombras que alimentan a Ant Design, a Material UI y a las variables CSS |
 
 ## Decisiones tomadas donde la especificación era ambigua
@@ -79,6 +79,10 @@ npm run dev         # http://localhost:5173
 - Al eliminar un usuario se cancelan sus sesiones futuras y se ocultan sus mentorías.
 - Los temas no se repiten aunque cambien mayúsculas o tildes ("Inglés" = "ingles").
 - "Disponible" se cambia desde el propio perfil del mentor con un interruptor.
+- **Notificaciones** (campana arriba a la derecha, se actualiza cada 30 segundos):
+  - Mentor: pedido de tema aprobado o rechazado (el admin tiene que escribir el motivo) y nueva solicitud de sesión.
+  - Alumno: solicitud aceptada o rechazada (el mentor puede agregar un motivo), sesión extra programada y sesión finalizada (para calificarla).
+  - Ambos: sesión cancelada porque se eliminó la cuenta de la otra persona.
 - Zona horaria de la app: `America/Argentina/Buenos_Aires` (`APP_TIMEZONE`).
 
 ## Estructura
@@ -118,4 +122,5 @@ Frontend/src
 | POST | /api/requests/report (logueado) · /api/requests/topic (mentor) | |
 | GET / PATCH / POST | /api/requests · :id · :id/complete · :id/reject · :id/accept-topic · :id/delete-reported | admin |
 | GET | /api/admin/dashboard | admin |
+| GET / PATCH | /api/notifications · /api/notifications/:id/read · /api/notifications/read-all | logueado |
 | POST | /api/logs | errores del frontend |

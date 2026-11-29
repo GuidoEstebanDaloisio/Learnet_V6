@@ -7,6 +7,7 @@ import { logout } from '../store/authSlice';
 import { sessionsApi } from '../api';
 import { env } from '../config/env';
 import UserAvatar from './UserAvatar';
+import NotificationBell from './NotificationBell';
 import { fullName, roleLabel } from '../utils/format';
 
 function Brand() {
@@ -99,6 +100,7 @@ export default function AppLayout() {
           <Brand />
           {!mobile && <Menu theme="dark" mode="horizontal" items={items} selectedKeys={selected} />}
           <div className="app-header__right">
+            {user && <NotificationBell />}
             {user ? (
               <Dropdown menu={{ items: userMenu }} trigger={['click']} placement="bottomRight">
                 <button aria-label="Menú de usuario" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>

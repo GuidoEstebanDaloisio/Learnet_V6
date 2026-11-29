@@ -100,7 +100,7 @@ export default function Users() {
         rowKey="_id"
         loading={loading}
         dataSource={users}
-        scroll={{ x: 900 }}
+        scroll={{ x: 1000 }}
         pagination={{ pageSize: 10, showSizeChanger: false }}
         columns={[
           { title: 'ID', dataIndex: '_id', width: 120, render: (id: string) => <Tooltip title={id}><code>…{id.slice(-6)}</code></Tooltip> },
@@ -109,10 +109,15 @@ export default function Users() {
             render: (_, u) => (
               <Space>
                 <UserAvatar user={u} size={30} />
-                <span style={{ whiteSpace: 'nowrap' }}>{fullName(u)}</span>
-                <Tag color={u.role === 'admin' ? 'gold' : u.role === 'mentor' ? 'blue' : 'green'}>{roleLabel[u.role]}</Tag>
+                <span>{fullName(u)}</span>
               </Space>
             ),
+          },
+          {
+            title: 'Tipo',
+            dataIndex: 'role',
+            width: 110,
+            render: (role: Role) => <Tag color={role === 'admin' ? 'gold' : role === 'mentor' ? 'blue' : 'green'}>{roleLabel[role]}</Tag>,
           },
           { title: 'Fecha de inicio', dataIndex: 'createdAt', render: fmtDate },
           { title: 'Email', dataIndex: 'email' },

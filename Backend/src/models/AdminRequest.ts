@@ -21,6 +21,7 @@ const adminRequestSchema = new Schema(
     // Pedido de tema
     topicName: { type: String, trim: true, maxlength: 80 },
     topicDescription: { type: String, trim: true, maxlength: 500 },
+    rejectionReason: { type: String, trim: true, maxlength: 500 }, // obligatorio al rechazar un pedido de tema
     resolvedBy: { type: Types.ObjectId, ref: 'User' },
     resolvedAt: { type: Date },
   },

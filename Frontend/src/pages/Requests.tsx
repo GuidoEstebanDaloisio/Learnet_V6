@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { App, Button, Card, Form, Input, Modal, Popconfirm, Skeleton, Space } from 'antd';
+import { App, Button, Card, Form, Input, Modal, Skeleton, Space } from 'antd';
 import { sessionsApi } from '../api';
 import { errorMessage } from '../api/client';
 import PageHead from '../components/PageHead';
@@ -18,6 +18,8 @@ export default function Requests() {
   const [items, setItems] = useState<Session[] | null>(null);
   const [accepting, setAccepting] = useState<Session | null>(null);
   const [form] = Form.useForm();
+  const [rejecting, setRejecting] = useState<Session | null>(null);
+  const [rejectForm] = Form.useForm();
 
   const load = useCallback(() => {
     sessionsApi.pending().then(setItems).catch((e) => message.error(errorMessage(e)));
@@ -38,10 +40,13 @@ export default function Requests() {
     }
   };
 
-  const reject = async (s: Session) => {
+  const reject = async () => {
+    const v = await validated(rejectForm);
+    if (!v) return;
     try {
-      await sessionsApi.reject(s._id);
-      message.success('Solicitud rechazada');
+      await sessionsApi.reject(rejecting!._id, v.reason?.trim() || undefined);
+      message.success('Solicitud rechazada. Se le avisó al alumno.');
+      setRejecting(null);
       load();
     } catch (e) {
       message.error(errorMessage(e));
@@ -82,9 +87,7 @@ export default function Requests() {
                 </div>
                 <Space>
                   <Button type="primary" onClick={() => { form.resetFields(); setAccepting(s); }}>Aceptar</Button>
-                  <Popconfirm title="¿Rechazar esta solicitud?" okText="Rechazar" okButtonProps={{ danger: true }} cancelText="Cancelar" onConfirm={() => reject(s)}>
-                    <Button danger>Rechazar</Button>
-                  </Popconfirm>
+                  <Button danger onClick={() => { rejectForm.resetFields(); setRejecting(s); }}>Rechazar</Button>
                 </Space>
               </div>
             </Card>
@@ -105,6 +108,19 @@ export default function Requests() {
             rules={[{ required: true, type: 'url', message: 'Ingresá un link válido, por ejemplo https://meet.google.com/…' }]}
           >
             <Input placeholder="https://meet.google.com/abc-defg-hij" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal open={!!rejecting} title="Rechazar solicitud" okText="Rechazar" okButtonProps={{ danger: true }} cancelText="Cancelar" onOk={reject} onCancel={() => setRejecting(null)} forceRender>
+        {rejecting && (
+          <p>
+            <strong>{rejecting.mentorship?.title}</strong> con {fullName(rejecting.student)}, {fmtDateTime(rejecting.date)}
+          </p>
+        )}
+        <Form form={rejectForm} name="rejectSession" layout="vertical">
+          <Form.Item name="reason" label="Motivo (opcional)" extra="El alumno lo va a ver en sus notificaciones.">
+            <Input.TextArea rows={3} maxLength={500} showCount placeholder="Por ejemplo: ese día no estoy disponible, probá la semana siguiente" />
           </Form.Item>
         </Form>
       </Modal>

@@ -4,6 +4,7 @@ import { badRequest, notFound } from '../utils/AppError';
 import { assertObjectId, searchRegex, sortDir } from '../utils/helpers';
 import { createTopicRecord } from './topics.controller';
 import { deleteUserCascade } from './users.controller';
+import { notify } from '../services/notifications';
 
 const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
 
@@ -91,9 +92,23 @@ export async function completeRequest(req: Request, res: Response) {
   res.json(await close(r, req.user!.id, 'completed'));
 }
 
+/** Rechaza una solicitud. Para los pedidos de tema el motivo es obligatorio y se le avisa al mentor. */
 export async function rejectRequest(req: Request, res: Response) {
   const r = await pendingRequest(req.params.id);
-  res.json(await close(r, req.user!.id, 'rejected'));
+  const reason = String(req.body?.reason ?? '').trim();
+  if (r.type === 'topic') {
+    if (reason.length < 5) throw badRequest('Escribí el motivo del rechazo (mínimo 5 caracteres)');
+    r.rejectionReason = reason;
+  }
+  await close(r, req.user!.id, 'rejected');
+  if (r.type === 'topic')
+    await notify(r.requester, {
+      type: 'topic_rejected',
+      title: `Tu pedido del tema "${r.topicName}" fue rechazado`,
+      message: `Motivo: ${reason}`,
+      link: '/mis-mentorias',
+    });
+  res.json(r);
 }
 
 /** Acepta un pedido de tema: crea el tema (con los datos posiblemente editados por el admin) */
@@ -102,6 +117,15 @@ export async function acceptTopicRequest(req: Request, res: Response) {
   if (r.type !== 'topic') throw badRequest('La solicitud no es un pedido de tema');
   const topic = await createTopicRecord(req.body?.name ?? r.topicName, req.body?.description ?? r.topicDescription);
   await close(r, req.user!.id, 'completed');
+  const renamed = topic.name !== r.topicName;
+  await notify(r.requester, {
+    type: 'topic_accepted',
+    title: `Tu pedido de tema fue aprobado: "${topic.name}"`,
+    message: renamed
+      ? `Lo agregamos con el nombre "${topic.name}" (pediste "${r.topicName}"). Ya podés usarlo en tus mentorías.`
+      : 'Ya podés usarlo en tus mentorías.',
+    link: '/mis-mentorias',
+  });
   res.json({ request: r, topic });
 }
 

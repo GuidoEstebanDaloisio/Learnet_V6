@@ -117,6 +117,29 @@ a { color: inherit; }
 .session-card__when { font-family: var(--f-heading); font-weight: 700; color: var(--c-ink); }
 .agenda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
 @media (max-width: 1000px) { .agenda { grid-template-columns: 1fr; } }
+/* ---------- Notificaciones ---------- */
+/* En el celular el panel ocupa todo el ancho (con 16px de margen) en lugar de salirse por la izquierda */
+@media (max-width: 640px) {
+  .notif-popover { left: 16px !important; width: calc(100vw - 32px); max-width: none; }
+  .notif-popover .notif { width: calc(100vw - 32px); }
+}
+.notif-bell { background: none; border: 0; padding: 6px; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+.notif-bell:hover { background: rgba(255, 255, 255, 0.1); }
+.notif { width: min(380px, calc(100vw - 32px)); }
+.notif__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--c-grid); }
+.notif__list { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.notif__list li + li { border-top: 1px solid var(--c-grid); }
+.notif__item { display: flex; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; border: 0; background: transparent; font: inherit; color: var(--c-text); cursor: pointer; }
+.notif__item:hover { background: var(--c-paper); }
+.notif__item--unread { background: var(--c-ink-soft); }
+.notif__item--unread:hover { background: #dfe4f5; }
+.notif__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; }
+.notif__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.notif__title { font-weight: 600; line-height: 1.35; }
+.notif__item--unread .notif__title { color: var(--c-ink); }
+.notif__msg { color: var(--c-muted); font-size: 13px; line-height: 1.4; }
+.notif__when { color: var(--c-muted); font-size: 12px; margin-top: 2px; }
+
 .cal-header { display: flex; align-items: center; gap: 8px; padding: 0 0 12px; }
 .cal-header__month { width: 190px; }
 .cal-header__month input { font-family: var(--f-heading); font-weight: 700; font-size: 18px !important; color: var(--c-ink) !important; text-align: center; cursor: pointer; }

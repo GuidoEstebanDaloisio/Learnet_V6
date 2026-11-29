@@ -17,6 +17,7 @@ const sessionSchema = new Schema(
     status: { type: String, enum: SESSION_STATUS, default: 'pending', index: true },
     message: { type: String, trim: true, maxlength: 1000, default: '' }, // mensaje opcional del alumno
     meetingLink: { type: String, trim: true, default: '' },
+    rejectionReason: { type: String, trim: true, maxlength: 500, default: '' }, // motivo opcional del mentor
     reviewed: { type: Boolean, default: false },
   },
   { timestamps: true },

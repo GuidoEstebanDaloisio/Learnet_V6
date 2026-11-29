@@ -1,8 +1,10 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/es';
+import relativeTime from 'dayjs/plugin/relativeTime';
 import { env } from '../config/env';
 import type { User, UserRef } from '../types';
 
+dayjs.extend(relativeTime);
 dayjs.locale('es');
 
 export const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -14,6 +16,8 @@ export const fmtDate = (d?: string | Date) => (d ? dayjs(d).format('DD/MM/YYYY')
 export const birthDay = (d: string) => dayjs(d.slice(0, 10));
 export const fmtBirth = (d?: string) => (d ? birthDay(d).format('DD/MM/YYYY') : '-');
 export const fmtDateTime = (d?: string | Date) => (d ? dayjs(d).format('ddd DD/MM/YYYY · HH:mm') : '-');
+/** "hace 5 minutos", "hace 2 días" */
+export const fmtAgo = (d: string | Date) => dayjs(d).fromNow();
 export const fmtTime = (d: string | Date) => dayjs(d).format('HH:mm');
 
 /** Texto de un período fuera de servicio: "Todo el día", "de 09:00 a 13:00" o desde/hasta en días distintos */

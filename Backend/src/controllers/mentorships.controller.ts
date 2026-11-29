@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Mentorship, Topic, Session } from '../models';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError';
 import { assertObjectId, searchRegex, sortDir } from '../utils/helpers';
+import { notify, when } from '../services/notifications';
 
 async function parseInput(body: Record<string, unknown>) {
   const title = String(body.title ?? '').trim();
@@ -57,7 +58,15 @@ export async function deleteMentorship(req: Request, res: Response) {
   const active = await Session.exists({ mentorship: m._id, status: 'scheduled', date: { $gte: new Date() } });
   if (active) throw conflict('No podés eliminar una mentoría con sesiones programadas. Finalizalas primero.');
   // Las solicitudes pendientes se rechazan automáticamente
-  await Session.updateMany({ mentorship: m._id, status: 'pending' }, { status: 'rejected' });
+  const pending = await Session.find({ mentorship: m._id, status: 'pending' }).lean();
+  await Session.updateMany({ mentorship: m._id, status: 'pending' }, { status: 'rejected', rejectionReason: 'La mentoría fue eliminada.' });
+  for (const p of pending)
+    await notify(p.student, {
+      type: 'session_rejected',
+      title: `Tu solicitud para "${m.title}" fue rechazada`,
+      message: `El mentor eliminó la mentoría, así que no se puede dar la sesión del ${when(p.date)}.`,
+      link: '/explorar',
+    });
   m.deleted = true;
   await m.save();
   res.json({ message: 'Mentoría eliminada' });

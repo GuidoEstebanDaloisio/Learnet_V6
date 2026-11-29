@@ -5,7 +5,7 @@
  */
 import mongoose, { Types } from 'mongoose';
 import { env } from '../config/env';
-import { SessionStatus, User, Topic, Mentorship, Session, Review, Unavailability, AdminRequest } from '../models';
+import { Notification, SessionStatus, User, Topic, Mentorship, Session, Review, Unavailability, AdminRequest } from '../models';
 import { refreshMentorRating } from '../services/ratings';
 import { logger } from '../utils/logger';
 
@@ -174,6 +174,13 @@ async function run() {
     { type: 'report', requester: M.Diego._id, requesterName: 'Diego Fernández', reportedUser: paula._id, reportedUserName: 'Paula Benítez', message: 'Reservó tres sesiones y no se presentó a ninguna sin avisar.', status: 'completed', resolvedBy: admin._id, resolvedAt: new Date() },
     { type: 'topic', requester: M.Camila._id, requesterName: 'Camila Torres', topicName: 'Inteligencia Artificial', topicDescription: 'Redes neuronales, LLMs y aplicaciones prácticas de IA generativa.' },
     { type: 'topic', requester: M.Lucas._id, requesterName: 'Lucas Pereyra', topicName: 'Figma', topicDescription: 'Uso avanzado de Figma: componentes, variables y prototipos.' },
+  ]);
+
+  // ---------- Notificaciones de ejemplo ----------
+  await Notification.create([
+    { user: ana._id, type: 'session_accepted', title: 'Tu solicitud para "Primeros pasos en programación" fue aceptada', message: 'Martín Gómez confirmó la sesión. El link de la reunión se habilita en tu agenda a esa hora.', link: '/agenda' },
+    { user: M.Martín._id, type: 'session_requested', title: 'Nueva solicitud para "Primeros pasos en programación"', message: 'Micaela Rojas pidió una sesión.', link: '/solicitudes' },
+    { user: M.Martín._id, type: 'session_requested', title: 'Nueva solicitud para "APIs REST con Node y Express"', message: 'Tomás Silva pidió una sesión.', link: '/solicitudes', read: true },
   ]);
 
   logger.info('Migración inicial completada ✔');

@@ -1,6 +1,6 @@
 import { api } from './client';
 import type {
-  AdminRequest, DashboardStats, MentorSummary, Mentorship, Paged, Review, Role, Session, Topic, Unavailability, User,
+  AdminRequest, AppNotification, DashboardStats, MentorSummary, Mentorship, Paged, Review, Role, Session, Topic, Unavailability, User,
 } from '../types';
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -54,7 +54,7 @@ export const sessionsApi = {
   request: (body: { mentorshipId: string; date: string; message?: string }) => data<Session>(api.post('/sessions', body)),
   pending: () => data<Session[]>(api.get('/sessions/requests')),
   accept: (id: string, meetingLink: string) => data<Session>(api.patch(`/sessions/${id}/accept`, { meetingLink })),
-  reject: (id: string) => data(api.patch(`/sessions/${id}/reject`)),
+  reject: (id: string, reason?: string) => data(api.patch(`/sessions/${id}/reject`, { reason })),
   updateLink: (id: string, meetingLink: string) => data<Session>(api.patch(`/sessions/${id}/link`, { meetingLink })),
   finish: (id: string) => data<Session>(api.patch(`/sessions/${id}/finish`)),
   extra: (id: string, date: string) => data<Session>(api.post(`/sessions/${id}/extra`, { date })),
@@ -76,11 +76,17 @@ export const requestsApi = {
     data<AdminRequest[]>(api.get('/requests', { params: { ...params, filters: params.filters?.join(',') } })),
   get: (id: string) => data<AdminRequest>(api.get(`/requests/${id}`)),
   complete: (id: string) => data(api.patch(`/requests/${id}/complete`)),
-  reject: (id: string) => data(api.patch(`/requests/${id}/reject`)),
+  reject: (id: string, reason?: string) => data(api.patch(`/requests/${id}/reject`, { reason })),
   acceptTopic: (id: string, body: { name: string; description: string }) => data(api.post(`/requests/${id}/accept-topic`, body)),
   deleteReported: (id: string) => data(api.post(`/requests/${id}/delete-reported`)),
 };
 
 export const adminApi = {
   dashboard: () => data<DashboardStats>(api.get('/admin/dashboard')),
+};
+
+export const notificationsApi = {
+  mine: () => data<{ items: AppNotification[]; unread: number }>(api.get('/notifications')),
+  markRead: (id: string) => data<AppNotification>(api.patch(`/notifications/${id}/read`)),
+  markAllRead: () => data(api.patch('/notifications/read-all')),
 };

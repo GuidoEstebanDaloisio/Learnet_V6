@@ -7,6 +7,7 @@ import { assertObjectId, searchRegex, sortDir } from '../utils/helpers';
 import { baseFields, mentorFields, validatePassword } from '../services/userInput';
 import { UPLOAD_DIR } from '../middlewares/upload';
 import { logger } from '../utils/logger';
+import { nameOf, notify, when } from '../services/notifications';
 
 async function removeFile(relPath?: string | null) {
   if (!relPath) return;
@@ -106,6 +107,11 @@ export async function deleteUserCascade(id: string) {
   const user = await User.findById(id);
   if (!user) throw notFound('Usuario no encontrado');
   const now = new Date();
+  const affected = await Session.find({
+    $or: [{ mentor: id }, { student: id }],
+    status: { $in: ['pending', 'scheduled'] },
+    date: { $gte: now },
+  }).populate<{ mentorship: { title: string } | null }>('mentorship', 'title');
   await Promise.all([
     Mentorship.updateMany({ mentor: id }, { deleted: true }),
     Session.updateMany(
@@ -114,6 +120,15 @@ export async function deleteUserCascade(id: string) {
     ),
     Unavailability.deleteMany({ mentor: id }),
   ]);
+  for (const s of affected) {
+    const other = String(s.mentor) === id ? s.student : s.mentor;
+    await notify(other, {
+      type: 'session_cancelled',
+      title: `Se canceló la sesión de "${s.mentorship?.title ?? 'una mentoría'}"`,
+      message: `La sesión del ${when(s.date)} se canceló porque la cuenta de ${nameOf(user)} ya no existe.`,
+      link: '/agenda',
+    });
+  }
   await removeFile(user.avatar);
   await user.deleteOne();
   return user;

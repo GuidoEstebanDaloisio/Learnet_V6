@@ -33,6 +33,8 @@ export default function AdminRequests() {
   const [viewId, setViewId] = useState<string | null>(null);
   const [detail, setDetail] = useState<AdminRequest | null>(null);
   const [topicForm] = Form.useForm();
+  const [rejectForm] = Form.useForm();
+  const [rejecting, setRejecting] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -84,7 +86,7 @@ export default function AdminRequests() {
     ];
   if (detail && pending && detail.type === 'topic')
     footer = [
-      <Button key="rej" danger onClick={() => run(() => requestsApi.reject(detail._id), 'Pedido rechazado')}>Rechazar</Button>,
+      <Button key="rej" danger onClick={() => setRejecting(true)}>Rechazar</Button>,
       <Button
         key="acc"
         type="primary"
@@ -159,10 +161,36 @@ export default function AdminRequests() {
               <Descriptions column={1} bordered size="small">
                 <Descriptions.Item label="Tema propuesto">{detail.topicName}</Descriptions.Item>
                 <Descriptions.Item label="Ámbito de uso">{detail.topicDescription}</Descriptions.Item>
+                {detail.rejectionReason && <Descriptions.Item label="Motivo del rechazo">{detail.rejectionReason}</Descriptions.Item>}
               </Descriptions>
             )}
           </>
         )}
+      </Modal>
+
+      {/* Rechazar un pedido de tema: el motivo es obligatorio y le llega al mentor como notificación */}
+      <Modal
+        open={rejecting}
+        title={`Rechazar el tema "${detail?.topicName ?? ''}"`}
+        okText="Rechazar pedido"
+        okButtonProps={{ danger: true }}
+        cancelText="Cancelar"
+        onCancel={() => setRejecting(false)}
+        onOk={async () => {
+          const v = await validated(rejectForm);
+          if (!v) return;
+          await run(() => requestsApi.reject(detail!._id, v.reason), 'Pedido rechazado. Se le avisó al mentor.');
+          setRejecting(false);
+        }}
+        zIndex={1100} // se abre encima de la ventana del pedido
+        destroyOnHidden
+      >
+        <p className="muted" style={{ marginTop: 0 }}>El mentor va a recibir este motivo en sus notificaciones.</p>
+        <Form form={rejectForm} name="rejectTopic" layout="vertical" preserve={false}>
+          <Form.Item name="reason" label="Motivo del rechazo" rules={[{ required: true, whitespace: true, min: 5, message: 'Escribí el motivo (mínimo 5 caracteres)' }]}>
+            <Input.TextArea rows={4} maxLength={500} showCount placeholder="Por ejemplo: ya existe un tema parecido, usá Diseño UX/UI" />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );

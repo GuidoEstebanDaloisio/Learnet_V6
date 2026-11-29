@@ -11,6 +11,7 @@ import * as unav from '../controllers/unavailability.controller';
 import * as requests from '../controllers/requests.controller';
 import * as admin from '../controllers/admin.controller';
 import * as logs from '../controllers/logs.controller';
+import * as notifications from '../controllers/notifications.controller';
 
 const r = Router();
 const admins = [requireAuth, requireRole('admin')];
@@ -72,6 +73,11 @@ r.patch('/requests/:id/complete', ...admins, requests.completeRequest);
 r.patch('/requests/:id/reject', ...admins, requests.rejectRequest);
 r.post('/requests/:id/accept-topic', ...admins, requests.acceptTopicRequest);
 r.post('/requests/:id/delete-reported', ...admins, requests.deleteReportedUser);
+
+// Notificaciones (cualquier usuario logueado)
+r.get('/notifications', requireAuth, notifications.myNotifications);
+r.patch('/notifications/read-all', requireAuth, notifications.markAllRead);
+r.patch('/notifications/:id/read', requireAuth, notifications.markRead);
 
 // Errores del frontend
 r.post('/logs', optionalAuth, logs.clientLog);

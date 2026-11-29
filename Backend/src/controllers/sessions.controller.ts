@@ -6,6 +6,7 @@ import { assertObjectId, parseDate, searchRegex } from '../utils/helpers';
 import { assertSlotFree, endOf, freeSlots, hasUnavailabilityOverlap } from '../services/availability';
 import { refreshMentorRating } from '../services/ratings';
 import { logger } from '../utils/logger';
+import { nameOf, notify, when } from '../services/notifications';
 
 const POPULATE = [
   { path: 'mentorship', select: 'title description topics', populate: { path: 'topics', select: 'name' } },
@@ -34,6 +35,13 @@ async function searchFilter(search: unknown, role: string) {
   const userIds = await User.find({ $or: [{ firstName: rx }, { lastName: rx }] }).distinct('_id');
   const other = role === 'mentor' ? 'student' : 'mentor';
   return { $or: [{ mentorship: { $in: mentorshipIds } }, { [other]: { $in: userIds } }] };
+}
+
+/** Datos de una sesión ya "populada" que se usan en los textos de las notificaciones */
+function sessionInfo(populated: { mentorship?: unknown; mentor?: unknown }) {
+  const mentorship = populated.mentorship as { title?: string } | null;
+  const mentor = populated.mentor as { firstName: string; lastName: string } | null;
+  return { title: mentorship?.title ?? 'la mentoría', mentorName: nameOf(mentor) };
 }
 
 const ownerField = (role: string) => (role === 'mentor' ? 'mentor' : 'student');
@@ -71,6 +79,13 @@ export async function requestSession(req: Request, res: Response) {
     message: String(message ?? '').trim(),
   });
   logger.info(`Solicitud ${session._id} creada por alumno ${req.user!.id}`);
+  const student = await User.findById(req.user!.id).select('firstName lastName').lean();
+  await notify(mentorship.mentor, {
+    type: 'session_requested',
+    title: `Nueva solicitud para "${mentorship.title}"`,
+    message: `${nameOf(student)} pidió una sesión para el ${when(start)}.`,
+    link: '/solicitudes',
+  });
   res.status(201).json(await session.populate(POPULATE));
 }
 
@@ -134,18 +149,47 @@ export async function acceptRequest(req: Request, res: Response) {
   s.status = 'scheduled';
   await s.save();
   // Otras solicitudes pendientes en el mismo horario del mentor se rechazan
+  const overlapping = await Session.find({
+    _id: { $ne: s._id }, mentor: s.mentor, status: 'pending', date: { $lt: s.endDate }, endDate: { $gt: s.date },
+  }).populate<{ mentorship: { title: string } | null }>('mentorship', 'title');
   await Session.updateMany(
-    { _id: { $ne: s._id }, mentor: s.mentor, status: 'pending', date: { $lt: s.endDate }, endDate: { $gt: s.date } },
-    { status: 'rejected' },
+    { _id: { $in: overlapping.map((o) => o._id) } },
+    { status: 'rejected', rejectionReason: 'El mentor ya ocupó ese horario con otra sesión.' },
   );
-  res.json(await s.populate(POPULATE));
+
+  const populated = await s.populate(POPULATE);
+  const { title, mentorName } = sessionInfo(populated);
+  await notify(s.student, {
+    type: 'session_accepted',
+    title: `Tu solicitud para "${title}" fue aceptada`,
+    message: `${mentorName} confirmó la sesión del ${when(s.date)}. El link de la reunión se habilita en tu agenda a esa hora.`,
+    link: '/agenda',
+  });
+  for (const o of overlapping)
+    await notify(o.student, {
+      type: 'session_rejected',
+      title: `Tu solicitud para "${o.mentorship?.title ?? 'la mentoría'}" fue rechazada`,
+      message: `${mentorName} ya ocupó el horario del ${when(o.date)} con otra sesión. Podés pedir otro horario.`,
+      link: '/explorar',
+    });
+  res.json(populated);
 }
 
 export async function rejectRequest(req: Request, res: Response) {
   const s = await ownSessionAsMentor(req);
   if (s.status !== 'pending') throw badRequest('La solicitud ya fue respondida');
+  const reason = String(req.body?.reason ?? '').trim().slice(0, 500);
   s.status = 'rejected';
+  s.rejectionReason = reason;
   await s.save();
+  const populated = await s.populate(POPULATE);
+  const { title, mentorName } = sessionInfo(populated);
+  await notify(s.student, {
+    type: 'session_rejected',
+    title: `Tu solicitud para "${title}" fue rechazada`,
+    message: `${mentorName} no puede dar la sesión del ${when(s.date)}.${reason ? ` Motivo: ${reason.replace(/[.!?]*$/, '.')}` : ''} Podés pedir otro horario.`,
+    link: '/explorar',
+  });
   res.json({ message: 'Solicitud rechazada' });
 }
 
@@ -163,7 +207,14 @@ export async function finishSession(req: Request, res: Response) {
   if (s.date.getTime() > Date.now()) throw badRequest('No podés finalizar una sesión que todavía no empezó');
   s.status = 'finished';
   await s.save();
-  res.json(await s.populate(POPULATE));
+  const populated = await s.populate(POPULATE);
+  await notify(s.student, {
+    type: 'session_finished',
+    title: `Terminó tu sesión de "${sessionInfo(populated).title}"`,
+    message: 'Ya podés calificarla desde tu historial.',
+    link: '/historial',
+  });
+  res.json(populated);
 }
 
 /** Programar una sesión extra de una mentoría con el mismo alumno (sin nueva solicitud) */
@@ -183,7 +234,14 @@ export async function scheduleExtra(req: Request, res: Response) {
     status: 'scheduled',
     meetingLink: link,
   });
-  res.status(201).json(await s.populate(POPULATE));
+  const populated = await s.populate(POPULATE);
+  await notify(s.student, {
+    type: 'session_scheduled',
+    title: `Nueva sesión de "${mentorship.title}"`,
+    message: `${sessionInfo(populated).mentorName} programó otra sesión para el ${when(start)}.`,
+    link: '/agenda',
+  });
+  res.status(201).json(populated);
 }
 
 // ---------- Ambos ----------

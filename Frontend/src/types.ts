@@ -99,6 +99,7 @@ export interface AdminRequest {
   topicDescription?: string;
   createdAt: string;
   resolvedAt?: string;
+  rejectionReason?: string;
   resolvedBy?: UserRef;
 }
 
@@ -106,4 +107,22 @@ export interface DashboardStats {
   users: Record<Role, number>;
   topics: number;
   pendingRequests: { total: number; report: number; topic: number };
+}
+
+export interface AppNotification {
+  _id: string;
+  type:
+    | 'topic_accepted'
+    | 'topic_rejected'
+    | 'session_requested'
+    | 'session_accepted'
+    | 'session_rejected'
+    | 'session_scheduled'
+    | 'session_finished'
+    | 'session_cancelled';
+  title: string;
+  message?: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
 }

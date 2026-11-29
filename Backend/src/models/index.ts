@@ -5,3 +5,4 @@ export * from './Session';
 export * from './Review';
 export * from './Unavailability';
 export * from './AdminRequest';
+export * from './Notification';
