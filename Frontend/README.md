@@ -1,4 +1,4 @@
-# Learnet — Frontend
+# Learnet: Frontend
 
 React + Vite + TypeScript, Ant Design + Material UI, Redux Toolkit.
 

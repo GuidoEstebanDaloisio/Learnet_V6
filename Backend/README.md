@@ -1,4 +1,4 @@
-# Learnet — Backend
+# Learnet: Backend
 
 Node + Express + TypeScript + Mongoose.
 

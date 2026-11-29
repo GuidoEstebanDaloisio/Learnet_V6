@@ -23,7 +23,7 @@ export default function SessionCard({ session: s, viewerRole, actions }: Props) 
     <Card size="small" styles={{ body: { padding: 18 } }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <span className="session-card__when">
-          {fmtDateTime(s.date)} – {fmtTime(s.endDate)}
+          {fmtDateTime(s.date)} a {fmtTime(s.endDate)}
         </span>
         <Tag color={statusColors[s.status]} style={{ marginInlineEnd: 0 }}>{sessionStatusLabel[s.status]}</Tag>
       </div>

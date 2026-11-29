@@ -1,4 +1,4 @@
-# Learnet — Mentorías privadas
+# Learnet: Mentorías privadas
 
 Plataforma web que conecta **alumnos** con **mentores** (profesores y profesionales) para sesiones privadas de una hora. Incluye un panel de **administración** para moderar usuarios, temas y denuncias.
 
@@ -10,8 +10,8 @@ Plataforma web que conecta **alumnos** con **mentores** (profesores y profesiona
 | Backend | **Node.js + Express** (ruteo) en **TypeScript** |
 | Frontend | **React** (Vite) en **TypeScript** |
 | Librerías de UI | **Ant Design** (tablas, formularios, calendario, modales) + **Material UI** (cards, avatares, chips, rating) |
-| Framework extra 1 | **Mongoose** — modelado de datos, validaciones y relaciones (`populate`) |
-| Framework extra 2 | **Redux Toolkit** — estado global del front (sesión/JWT, usuario logueado) |
+| Framework extra 1 | **Mongoose**: modelado de datos, validaciones y relaciones (`populate`) |
+| Framework extra 2 | **Redux Toolkit**: estado global del front (sesión/JWT, usuario logueado) |
 
 Otras librerías: React Router, Axios, dayjs, JSON Web Token, bcryptjs, Multer (fotos de perfil), Winston (logs).
 
@@ -24,6 +24,7 @@ Requisitos: Node.js 20 o superior y una base en MongoDB Atlas.
 ```bash
 cd Backend
 npm install
+copy .env.example .env   # (en Linux/Mac: cp .env.example .env)
 # Editar .env: pegar en MONGODB_URI el connection string de Atlas y cambiar JWT_SECRET
 npm run seed        # migración inicial (solo carga datos si la base está vacía)
 npm run dev         # http://localhost:4000/api
@@ -38,6 +39,7 @@ npm run dev         # http://localhost:4000/api
 ```bash
 cd Frontend
 npm install
+copy .env.example .env   # (en Linux/Mac: cp .env.example .env)
 npm run dev         # http://localhost:5173
 ```
 
@@ -60,7 +62,7 @@ npm run dev         # http://localhost:5173
 | Relaciones entre entidades | Mentoría → Mentor y Temas; Sesión → Mentoría, Mentor y Alumno; Reseña → Sesión/Mentor/Alumno; etc. (ver `Backend/src/models`) |
 | Logueo de errores | Winston en `Backend/src/utils/logger.ts` → `Backend/logs/error.log` y `combined.log`. Los errores del front (ErrorBoundary, errores globales y de API) se envían a `POST /api/logs` |
 | Variables de entorno front y back | `Backend/.env` y `Frontend/.env` (con sus `.env.example`) |
-| Mínimo 5 páginas con ruteo | 14 rutas: Home, Login, Registro, Explorar, Perfil, Editar perfil, Mis mentorías, Solicitudes, Agenda, Historial, Dashboard, Usuarios, Temas, Solicitudes (admin) — `Frontend/src/App.tsx` |
+| Mínimo 5 páginas con ruteo | 14 rutas: Home, Login, Registro, Explorar, Perfil, Editar perfil, Mis mentorías, Solicitudes, Agenda, Historial, Dashboard, Usuarios, Temas, Solicitudes (admin). Ver `Frontend/src/App.tsx` |
 | Mínimo 4 entidades | 7: User, Topic, Mentorship, Session, Review, Unavailability, AdminRequest |
 | Diseño centralizado | `Frontend/src/theme/theme.ts`: colores, tipografías, radios y sombras que alimentan a Ant Design, a Material UI y a las variables CSS |
 

@@ -134,6 +134,18 @@ a { color: inherit; }
 .auth__card--wide { max-width: 720px; }
 .auth h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
 
+.role-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+.role-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left;
+  padding: 22px; border: 2px solid var(--c-grid); border-radius: var(--r-lg); background: var(--c-surface);
+  font: inherit; color: var(--c-text); cursor: pointer;
+}
+.role-option:hover { border-color: var(--c-ink); background: var(--c-ink-soft); }
+.role-option__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--c-highlight); color: var(--c-ink); margin-bottom: 6px; }
+.role-option__title { font-family: var(--f-heading); font-weight: 800; font-size: 22px; color: var(--c-ink); }
+.role-option__text { color: var(--c-muted); line-height: 1.45; }
+@media (max-width: 560px) { .role-picker { grid-template-columns: 1fr; } }
+
 .empty { text-align: center; padding: 48px 16px; color: var(--c-muted); }
 
 /* Movimiento reducido: lo maneja Ant Design desde theme.ts (token motion). No cortar animaciones con CSS:

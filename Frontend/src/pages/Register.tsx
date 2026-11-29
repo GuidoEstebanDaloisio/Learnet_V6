@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Col, DatePicker, Form, Input, InputNumber, Row, Select } from 'antd';
+import { Alert, Button, Card, Col, DatePicker, Form, Input, InputNumber, Row } from 'antd';
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
+import CoPresentOutlined from '@mui/icons-material/CoPresentOutlined';
+import ArrowBack from '@mui/icons-material/ArrowBack';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useAppDispatch, useAppSelector } from '../store';
 import { clearError, register } from '../store/authSlice';
@@ -10,9 +13,16 @@ import { birthDateRules } from '../utils/rules';
 
 type Kind = 'student' | 'mentor';
 
+const KINDS: { value: Kind; title: string; text: string; icon: ReactNode }[] = [
+  { value: 'student', title: 'Alumno', text: 'Aprende: busca mentores y solicita sesiones.', icon: <SchoolOutlined fontSize="large" /> },
+  { value: 'mentor', title: 'Mentor', text: 'Enseña: publica mentorías y recibe alumnos.', icon: <CoPresentOutlined fontSize="large" /> },
+];
+
 export default function Register() {
   const [params] = useSearchParams();
-  const [kind, setKind] = useState<Kind>(params.get('tipo') === 'mentor' ? 'mentor' : 'student');
+  // Desde el inicio se puede llegar con ?tipo=mentor o ?tipo=student y se salta la elección
+  const initial = params.get('tipo');
+  const [kind, setKind] = useState<Kind | null>(initial === 'mentor' || initial === 'student' ? initial : null);
   const [submitting, setSubmitting] = useState(false);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -27,25 +37,43 @@ export default function Register() {
 
   const onFinish = async (v: Record<string, unknown>) => {
     setSubmitting(true);
-    await dispatch(register({ ...v, role: kind, birthDate: (v.birthDate as Dayjs).format('YYYY-MM-DD') }));
+    await dispatch(register({ ...v, role: kind!, birthDate: (v.birthDate as Dayjs).format('YYYY-MM-DD') }));
     setSubmitting(false);
   };
 
+  // Paso 1: elegir el tipo de cuenta
+  if (!kind)
+    return (
+      <div className="auth">
+        <Card className="auth__card auth__card--wide">
+          <h1>Crear usuario</h1>
+          <p className="muted" style={{ marginTop: 0 }}>Elegí qué tipo de cuenta querés crear.</p>
+          <div className="role-picker">
+            {KINDS.map((k) => (
+              <button key={k.value} type="button" className="role-option" onClick={() => setKind(k.value)}>
+                <span className="role-option__icon">{k.icon}</span>
+                <span className="role-option__title">{k.title}</span>
+                <span className="role-option__text">{k.text}</span>
+              </button>
+            ))}
+          </div>
+          <p style={{ marginTop: 24, textAlign: 'center' }}>
+            ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+          </p>
+        </Card>
+      </div>
+    );
+
+  // Paso 2: formulario del tipo elegido
+  const chosen = KINDS.find((k) => k.value === kind)!;
   return (
     <div className="auth">
       <Card className={`auth__card ${kind === 'mentor' ? 'auth__card--wide' : ''}`}>
-        <h1>Crear usuario</h1>
-        <Form.Item label="Tipo de cuenta" style={{ marginTop: 12 }}>
-          <Select<Kind>
-            value={kind}
-            onChange={setKind}
-            size="large"
-            options={[
-              { value: 'student', label: 'Alumno — quiero tomar mentorías' },
-              { value: 'mentor', label: 'Mentor — quiero dar mentorías' },
-            ]}
-          />
-        </Form.Item>
+        <Button type="link" icon={<ArrowBack fontSize="small" />} style={{ padding: 0, marginBottom: 8 }} onClick={() => setKind(null)}>
+          Cambiar tipo de cuenta
+        </Button>
+        <h1>Crear cuenta de {chosen.title.toLowerCase()}</h1>
+        <p className="muted" style={{ marginTop: 0 }}>{chosen.text}</p>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
         <Form
           layout="vertical"

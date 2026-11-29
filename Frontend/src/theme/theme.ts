@@ -1,5 +1,5 @@
 /**
- * themes.ts — ÚNICO lugar donde se define el diseño de Learnet.
+ * themes.ts: ÚNICO lugar donde se define el diseño de Learnet.
  * Los colores, tipografías, radios y espaciados se declaran acá una vez y se
  * aplican a Ant Design (ConfigProvider), a Material UI (ThemeProvider) y a los
  * estilos propios (variables CSS inyectadas en :root).
@@ -47,7 +47,7 @@ export const shadows = {
   raised: '0 18px 40px -20px rgba(30, 42, 90, 0.45)',
 } as const;
 
-/** Escala tipográfica (px) — razón ~1.25 */
+/** Escala tipográfica (px), razón ~1.25 */
 export const typeScale = { xs: 12, sm: 14, base: 16, md: 18, lg: 22, xl: 28, xxl: 36, hero: 56 } as const;
 
 /** Colores de cada estado de sesión / solicitud */

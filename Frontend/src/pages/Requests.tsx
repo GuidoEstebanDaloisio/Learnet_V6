@@ -92,7 +92,7 @@ export default function Requests() {
       <Modal open={!!accepting} title="Aceptar solicitud" okText="Confirmar sesión" cancelText="Cancelar" onOk={accept} onCancel={() => setAccepting(null)} forceRender>
         {accepting && (
           <p>
-            <strong>{accepting.mentorship?.title}</strong> con {fullName(accepting.student)} — {fmtDateTime(accepting.date)}
+            <strong>{accepting.mentorship?.title}</strong> con {fullName(accepting.student)}, {fmtDateTime(accepting.date)}
           </p>
         )}
         <Form form={form} layout="vertical">

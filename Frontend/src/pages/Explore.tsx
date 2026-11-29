@@ -136,7 +136,7 @@ export default function Explore() {
                 </div>
               </>
             ) : (
-              <span className="muted">—</span>
+              <span className="muted">Sin datos</span>
             )}
           </section>
           <section>
@@ -194,6 +194,7 @@ export default function Explore() {
       <Modal
         open={!!loginPrompt}
         title="Iniciá sesión para ver el perfil"
+        mask={{ closable: true }}
         onCancel={() => setLoginPrompt(null)}
         footer={[
           <Button key="r" onClick={() => navigate('/registro')}>Crear cuenta</Button>,

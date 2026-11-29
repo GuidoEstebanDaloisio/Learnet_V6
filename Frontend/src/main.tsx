@@ -18,7 +18,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <ThemeProvider theme={muiTheme}>
-        <ConfigProvider theme={antdTheme} locale={esES}>
+        {/* Las ventanas emergentes no se cierran al tocar afuera, para no perder lo escrito.
+            Se cierran con la X, con Cancelar o con la tecla Esc. */}
+        <ConfigProvider theme={antdTheme} locale={esES} modal={{ mask: { closable: false } }}>
           <AntApp>
             <ErrorBoundary>
               <App />
