@@ -13,6 +13,7 @@ import ExtraSessionModal from '../components/modals/ExtraSessionModal';
 import { fmtDateTime, fmtPeriod, fmtTime } from '../utils/format';
 import type { Session, Unavailability } from '../types';
 import { validated } from '../utils/forms';
+import { useLiveRefresh } from '../utils/live';
 
 /** Etiqueta del calendario para un período fuera de servicio en un día dado */
 function offLabel(u: Unavailability, d: Dayjs) {
@@ -41,6 +42,7 @@ export default function Agenda() {
     sessionsApi.agenda({ search, sort }).then(setData).catch((e) => message.error(errorMessage(e)));
   }, [search, sort, message]);
   useEffect(load, [load]);
+  useLiveRefresh(['session_accepted', 'session_scheduled', 'session_cancelled', 'session_finished'], load);
 
   // Reloj: habilita botones cuando llega la hora y, si al alumno se le liberó un link, recarga
   useEffect(() => {

@@ -1,17 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Badge, Button, Empty, Popover, Spin } from 'antd';
+import { App, Badge, Button, Empty, Popover, Spin } from 'antd';
 import { BellOutlined } from '@ant-design/icons';
 import { notificationsApi } from '../api';
+import { env } from '../config/env';
+import { emitLive } from '../utils/live';
 import { fmtAgo } from '../utils/format';
 import type { AppNotification } from '../types';
 
-/** Cada cuánto se buscan notificaciones nuevas mientras la página está abierta */
-const POLL_MS = 30_000;
+/**
+ * Las notificaciones llegan al instante por una conexión abierta con el servidor (Server-Sent Events).
+ * Además, cada 60 s se consulta la lista por si la conexión se cortó sin que el navegador lo note.
+ */
+const POLL_MS = 60_000;
+const RECONNECT_MS = 5_000;
 
 /** Color del punto según el tipo de aviso: verde = buena noticia, rojo = rechazo o cancelación */
 const tone = (type: AppNotification['type']) =>
-  type.endsWith('rejected') || type.endsWith('cancelled') ? 'var(--c-danger)' : type.endsWith('requested') ? 'var(--c-ink)' : 'var(--c-success)';
+  type.endsWith('rejected') || type.endsWith('cancelled')
+    ? 'var(--c-danger)'
+    : type.endsWith('requested') || type === 'admin_request'
+      ? 'var(--c-ink)'
+      : 'var(--c-success)';
 
 export default function NotificationBell() {
   const navigate = useNavigate();
@@ -19,6 +29,8 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [unread, setUnread] = useState(0);
+  const { notification } = App.useApp();
+  const openItemRef = useRef<(n: AppNotification) => void>(() => undefined);
 
   const load = useCallback(() => {
     notificationsApi
@@ -40,6 +52,54 @@ export default function NotificationBell() {
     if (open) load();
   }, [open, load]);
 
+  // Conexión en tiempo real: cada notificación nueva aparece en la campana y como aviso emergente
+  useEffect(() => {
+    let source: EventSource | null = null;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let closed = false;
+
+    const connect = async () => {
+      try {
+        const { ticket } = await notificationsApi.streamTicket();
+        if (closed) return;
+        source = new EventSource(`${env.apiUrl}/notifications/stream?ticket=${ticket}`);
+        source.addEventListener('ready', () => load()); // por si llegó algo mientras se reconectaba
+        source.addEventListener('notification', (e) => {
+          const n = JSON.parse((e as MessageEvent).data) as AppNotification;
+          setItems((list) => [n, ...(list ?? []).filter((x) => x._id !== n._id)].slice(0, 30));
+          setUnread((u) => u + 1);
+          emitLive(n);
+          notification.open({
+            key: n._id,
+            title: n.title,
+            description: n.message,
+            placement: 'topRight',
+            duration: 6,
+            icon: <BellOutlined style={{ color: tone(n.type) }} />,
+            onClick: () => {
+              notification.destroy(n._id);
+              openItemRef.current(n);
+            },
+            style: { cursor: n.link ? 'pointer' : undefined },
+          });
+        });
+        source.onerror = () => {
+          // El ticket es de un solo uso: se cierra y se vuelve a pedir uno nuevo
+          source?.close();
+          if (!closed) retry = setTimeout(connect, RECONNECT_MS);
+        };
+      } catch {
+        if (!closed) retry = setTimeout(connect, RECONNECT_MS);
+      }
+    };
+    connect();
+    return () => {
+      closed = true;
+      clearTimeout(retry);
+      source?.close();
+    };
+  }, [load, notification]);
+
   const openItem = async (n: AppNotification) => {
     setOpen(false);
     if (!n.read) {
@@ -49,6 +109,8 @@ export default function NotificationBell() {
     }
     if (n.link) navigate(n.link);
   };
+
+  openItemRef.current = openItem;
 
   const markAll = async () => {
     await notificationsApi.markAllRead().catch(() => undefined);

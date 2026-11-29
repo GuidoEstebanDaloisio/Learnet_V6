@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPES = [
   'session_scheduled', // alumno: el mentor programó una sesión extra
   'session_finished', // alumno: la sesión terminó y ya puede calificarla
   'session_cancelled', // ambos: la sesión se canceló (por ejemplo, se eliminó la cuenta de la otra persona)
+  'admin_request', // admin: llegó una denuncia o un pedido de tema nuevo
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

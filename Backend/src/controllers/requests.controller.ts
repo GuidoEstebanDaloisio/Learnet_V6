@@ -4,7 +4,7 @@ import { badRequest, notFound } from '../utils/AppError';
 import { assertObjectId, searchRegex, sortDir } from '../utils/helpers';
 import { createTopicRecord } from './topics.controller';
 import { deleteUserCascade } from './users.controller';
-import { notify } from '../services/notifications';
+import { notify, notifyAdmins } from '../services/notifications';
 
 const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
 
@@ -24,6 +24,12 @@ export async function createReport(req: Request, res: Response) {
     reportedUserName: fullName(reported),
     message,
   });
+  await notifyAdmins({
+    type: 'admin_request',
+    title: `Nueva denuncia: ${fullName(requester!)} denunció a ${fullName(reported)}`,
+    message: message.length > 140 ? `${message.slice(0, 140)}…` : message,
+    link: '/admin/solicitudes?filters=pending,report',
+  });
   res.status(201).json(r);
 }
 
@@ -40,6 +46,12 @@ export async function createTopicRequest(req: Request, res: Response) {
     requesterName: fullName(requester!),
     topicName,
     topicDescription,
+  });
+  await notifyAdmins({
+    type: 'admin_request',
+    title: `Nuevo pedido de tema: "${topicName}"`,
+    message: `Lo pidió ${fullName(requester!)}. ${topicDescription}`,
+    link: '/admin/solicitudes?filters=pending,topic',
   });
   res.status(201).json(r);
 }

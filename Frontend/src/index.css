@@ -117,6 +117,21 @@ a { color: inherit; }
 .session-card__when { font-family: var(--f-heading); font-weight: 700; color: var(--c-ink); }
 .agenda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
 @media (max-width: 1000px) { .agenda { grid-template-columns: 1fr; } }
+/* ---------- Calendario para pedir sesión: disponibilidad por día ---------- */
+.slot-day { position: relative; }
+.slot-day--ok::after, .slot-day--few::after {
+  content: ''; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%);
+  width: 5px; height: 5px; border-radius: 50%;
+}
+.slot-day--ok::after { background: var(--c-success); }
+.slot-day--few::after { background: var(--c-warning); }
+.slot-day--none { text-decoration: line-through; }
+.slot-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; padding: 6px 0; font-size: 12px; line-height: 1.6; }
+.slot-legend__dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.slot-legend__dot--ok { background: var(--c-success); }
+.slot-legend__dot--few { background: var(--c-warning); }
+.slot-legend__dot--none { border: 1px solid var(--c-muted); }
+
 /* ---------- Notificaciones ---------- */
 /* En el celular el panel ocupa todo el ancho (con 16px de margen) en lugar de salirse por la izquierda */
 @media (max-width: 640px) {

@@ -143,6 +143,7 @@ export function applyCssVariables() {
     '--c-muted': colors.textMuted,
     '--c-danger': colors.danger,
     '--c-success': colors.success,
+    '--c-warning': colors.warning,
     '--f-heading': fonts.heading,
     '--f-body': fonts.body,
     '--r-sm': `${radius.sm}px`,

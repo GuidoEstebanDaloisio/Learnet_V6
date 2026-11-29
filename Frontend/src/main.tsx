@@ -5,7 +5,7 @@ import { App as AntApp, ConfigProvider } from 'antd';
 import esES from 'antd/locale/es_ES';
 import { ThemeProvider } from '@mui/material/styles';
 import { store } from './store';
-import { antdTheme, applyCssVariables, muiTheme } from './theme/theme';
+import { antdTheme, applyCssVariables, layout, muiTheme } from './theme/theme';
 import { installGlobalErrorLogging } from './utils/logger';
 import ErrorBoundary from './components/ErrorBoundary';
 import App from './App';
@@ -21,7 +21,8 @@ createRoot(document.getElementById('root')!).render(
         {/* Las ventanas emergentes no se cierran al tocar afuera, para no perder lo escrito.
             Se cierran con la X, con Cancelar o con la tecla Esc. */}
         <ConfigProvider theme={antdTheme} locale={esES} modal={{ mask: { closable: false } }}>
-          <AntApp>
+          {/* Los avisos emergentes aparecen debajo de la barra superior para no tapar la campana */}
+          <AntApp notification={{ top: layout.headerHeight + 12 }}>
             <ErrorBoundary>
               <App />
             </ErrorBoundary>

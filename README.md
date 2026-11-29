@@ -69,7 +69,7 @@ npm run dev         # http://localhost:5173
 ## Decisiones tomadas donde la especificación era ambigua
 
 - Cada sesión dura **60 minutos** (configurable con `SESSION_DURATION_MIN` / `VITE_SESSION_DURATION_MIN`).
-- Un alumno solo puede pedir horarios **dentro del horario laboral** del mentor, sin choques con otras sesiones (del mentor o del alumno) ni con períodos fuera de servicio. El selector de horario ya muestra únicamente los turnos libres.
+- Un alumno solo puede pedir horarios **dentro del horario laboral** del mentor, sin choques con otras sesiones (del mentor o del alumno) ni con períodos fuera de servicio. El calendario marca cada día (disponible, pocos horarios o sin horarios) y, al elegir uno, muestra únicamente los turnos libres.
 - Una solicitud pendiente también reserva el turno, para evitar dos pedidos en el mismo horario. Al aceptar una, las otras pendientes que se superponen se rechazan solas.
 - "Programar nueva sesión" (mentor) puede ser fuera del horario laboral, pero valida choques. Usa el mismo link de reunión.
 - El link de la reunión **no se le envía al alumno** hasta que llega la hora de la sesión (no solo se bloquea el botón).
@@ -79,10 +79,11 @@ npm run dev         # http://localhost:5173
 - Al eliminar un usuario se cancelan sus sesiones futuras y se ocultan sus mentorías.
 - Los temas no se repiten aunque cambien mayúsculas o tildes ("Inglés" = "ingles").
 - "Disponible" se cambia desde el propio perfil del mentor con un interruptor.
-- **Notificaciones** (campana arriba a la derecha, se actualiza cada 30 segundos):
+- **Notificaciones** (campana arriba a la derecha). Llegan al instante con Server-Sent Events: el navegador mantiene una conexión abierta (`/api/notifications/stream`, autenticada con un ticket de un solo uso) y además aparece un aviso emergente. Las pantallas de solicitudes, agenda, historial y dashboard se actualizan solas.
   - Mentor: pedido de tema aprobado o rechazado (el admin tiene que escribir el motivo) y nueva solicitud de sesión.
   - Alumno: solicitud aceptada o rechazada (el mentor puede agregar un motivo), sesión extra programada y sesión finalizada (para calificarla).
   - Ambos: sesión cancelada porque se eliminó la cuenta de la otra persona.
+  - Admin: nueva denuncia o nuevo pedido de tema (además, un contador en "Solicitudes" del menú).
 - Zona horaria de la app: `America/Argentina/Buenos_Aires` (`APP_TIMEZONE`).
 
 ## Estructura
@@ -114,7 +115,7 @@ Frontend/src
 | GET / PUT | /api/users/:id · /api/users/me (multipart con `avatar`) | logueado |
 | GET / POST / DELETE | /api/users · /api/users/admin · /api/users/:id | admin |
 | CRUD | /api/mentorships (mine, create, update, delete) | mentor |
-| GET | /api/sessions/slots | mentor/alumno |
+| GET | /api/sessions/slots · /api/sessions/slots/month | mentor/alumno |
 | POST | /api/sessions (solicitar) · /api/sessions/:id/review | alumno |
 | GET / PATCH / POST | /api/sessions/requests · :id/accept · :id/reject · :id/link · :id/finish · :id/extra | mentor |
 | GET | /api/sessions/history · /api/sessions/agenda | mentor/alumno |
@@ -122,5 +123,6 @@ Frontend/src
 | POST | /api/requests/report (logueado) · /api/requests/topic (mentor) | |
 | GET / PATCH / POST | /api/requests · :id · :id/complete · :id/reject · :id/accept-topic · :id/delete-reported | admin |
 | GET | /api/admin/dashboard | admin |
-| GET / PATCH | /api/notifications · /api/notifications/:id/read · /api/notifications/read-all | logueado |
+| GET / PATCH / POST | /api/notifications · :id/read · read-all · stream-ticket | logueado |
+| GET | /api/notifications/stream?ticket=… (Server-Sent Events) | con ticket |
 | POST | /api/logs | errores del frontend |

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Button, Skeleton } from 'antd';
 import { adminApi } from '../../api';
 import { errorMessage } from '../../api/client';
 import PageHead from '../../components/PageHead';
 import type { DashboardStats } from '../../types';
+import { useLiveRefresh } from '../../utils/live';
 
 function Stat({ value, label, onClick }: { value: number; label: string; onClick?: () => void }) {
   return (
@@ -21,9 +22,11 @@ export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     adminApi.dashboard().then(setStats).catch((e) => setError(errorMessage(e)));
   }, []);
+  useEffect(load, [load]);
+  useLiveRefresh(['admin_request'], load); // se actualiza solo cuando llega una denuncia o un pedido de tema
 
   return (
     <div className="container page">

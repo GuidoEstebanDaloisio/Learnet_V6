@@ -44,3 +44,6 @@ export const formatDate = (d: Date) =>
     minute: '2-digit',
     hour12: false,
   }).format(d);
+
+/** URL apta para el log: oculta el ticket de la conexión en tiempo real */
+export const safeUrl = (url: string) => url.replace(/([?&]ticket=)[^&]+/, '$1***');

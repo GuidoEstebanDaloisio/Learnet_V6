@@ -66,6 +66,49 @@ export async function assertSlotFree(opts: CheckOptions) {
     throw conflict('El alumno ya tiene algo programado en ese horario');
 }
 
+type Busy = [Date, Date][];
+type MentorLike = { available?: boolean | null; schedule?: { day: number; from: string; to: string }[] | null };
+
+/**
+ * Calcula los turnos de un día (y, m, d) a partir del horario del mentor y de lo ocupado.
+ * Devuelve los turnos libres y el total de turnos que todavía no pasaron.
+ */
+function slotsOfDay(mentor: MentorLike, busy: Busy, y: number, m: number, d: number, enforceSchedule: boolean) {
+  const dayStart = new Date(y, m - 1, d, 0, 0);
+  if (enforceSchedule && mentor.available === false) return { free: [] as string[], total: 0 };
+  const ranges = enforceSchedule
+    ? (mentor.schedule ?? []).filter((f) => f.day === dayStart.getDay())
+    : [{ day: dayStart.getDay(), from: '00:00', to: '24:00' }];
+
+  const step = env.sessionDurationMin;
+  const free = new Set<string>();
+  const all = new Set<string>();
+  for (const r of ranges) {
+    for (let min = toMinutes(r.from); min + step <= toMinutes(r.to); min += step) {
+      const start = new Date(y, m - 1, d, Math.floor(min / 60), min % 60);
+      if (start.getTime() <= Date.now()) continue;
+      const end = endOf(start);
+      all.add(start.toISOString());
+      if (!busy.some(([a, b]) => a < end && b > start)) free.add(start.toISOString());
+    }
+  }
+  return { free: [...free].sort(), total: all.size };
+}
+
+/** Sesiones (del mentor o del alumno) y ausencias del mentor que tocan el período [from, to) */
+async function busyBetween(mentorId: Id, studentId: Id, from: Date, to: Date): Promise<Busy> {
+  const [sessions, offs] = await Promise.all([
+    Session.find({
+      status: { $in: BUSY },
+      $or: [{ mentor: mentorId }, { student: mentorId }, { mentor: studentId }, { student: studentId }],
+      date: { $lt: to },
+      endDate: { $gt: from },
+    }).lean(),
+    Unavailability.find({ mentor: mentorId, from: { $lt: to }, to: { $gt: from } }).lean(),
+  ]);
+  return [...sessions.map((s) => [s.date, s.endDate] as [Date, Date]), ...offs.map((o) => [o.from, o.to] as [Date, Date])];
+}
+
 /**
  * Devuelve los horarios de inicio libres para un día (YYYY-MM-DD) según la franja
  * laboral del mentor, descontando sesiones y períodos fuera de servicio del mentor y del alumno.
@@ -73,38 +116,33 @@ export async function assertSlotFree(opts: CheckOptions) {
 export async function freeSlots(mentorId: Id, studentId: Id, day: string, enforceSchedule = true) {
   const [y, m, d] = day.split('-').map(Number);
   if (!y || !m || !d) throw badRequest('Día inválido (formato YYYY-MM-DD)');
-  const dayStart = new Date(y, m - 1, d, 0, 0);
-  const dayEnd = new Date(y, m - 1, d + 1, 0, 0);
-
   const mentor = await User.findById(mentorId).lean();
   if (!mentor) throw notFound('Mentor no encontrado');
-  if (enforceSchedule && mentor.available === false) return [];
+  const busy = await busyBetween(mentorId, studentId, new Date(y, m - 1, d), new Date(y, m - 1, d + 1));
+  return slotsOfDay(mentor, busy, y, m, d, enforceSchedule).free;
+}
 
-  const ranges = enforceSchedule
-    ? (mentor.schedule ?? []).filter((f) => f.day === dayStart.getDay())
-    : [{ day: dayStart.getDay(), from: '00:00', to: '24:00' }];
+export type DayAvailability = 'none' | 'few' | 'ok';
 
-  const [sessions, offs] = await Promise.all([
-    Session.find({
-      status: { $in: BUSY },
-      $or: [{ mentor: mentorId }, { student: mentorId }, { mentor: studentId }, { student: studentId }],
-      date: { $lt: dayEnd },
-      endDate: { $gt: dayStart },
-    }).lean(),
-    Unavailability.find({ mentor: mentorId, from: { $lt: dayEnd }, to: { $gt: dayStart } }).lean(),
-  ]);
-  const busy = [...sessions.map((s) => [s.date, s.endDate]), ...offs.map((o) => [o.from, o.to])];
+/**
+ * Disponibilidad de cada día de un mes (YYYY-MM), para marcar el calendario:
+ * - none: no hay turnos libres (o el mentor no trabaja ese día)
+ * - few:  quedan pocos turnos (2 o menos, o un tercio o menos de los del día)
+ * - ok:   hay lugar
+ */
+export async function monthAvailability(mentorId: Id, studentId: Id, month: string, enforceSchedule = true) {
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m || m < 1 || m > 12) throw badRequest('Mes inválido (formato YYYY-MM)');
+  const mentor = await User.findById(mentorId).lean();
+  if (!mentor) throw notFound('Mentor no encontrado');
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const busy = await busyBetween(mentorId, studentId, new Date(y, m - 1, 1), new Date(y, m, 1));
 
-  const step = env.sessionDurationMin;
-  const result: string[] = [];
-  for (const r of ranges) {
-    for (let min = toMinutes(r.from); min + step <= toMinutes(r.to); min += step) {
-      const start = new Date(y, m - 1, d, Math.floor(min / 60), min % 60);
-      const end = endOf(start);
-      if (start.getTime() <= Date.now()) continue;
-      if (busy.some(([a, b]) => a < end && b > start)) continue;
-      result.push(start.toISOString());
-    }
+  const result: Record<string, { level: DayAvailability; free: number }> = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    const { free, total } = slotsOfDay(mentor, busy, y, m, d, enforceSchedule);
+    const level: DayAvailability = free.length === 0 ? 'none' : free.length <= 2 || free.length * 3 <= total ? 'few' : 'ok';
+    result[`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`] = { level, free: free.length };
   }
-  return [...new Set(result)].sort();
+  return result;
 }

@@ -9,6 +9,7 @@ import EmptyState from '../components/EmptyState';
 import SessionCard from '../components/SessionCard';
 import RateModal from '../components/modals/RateModal';
 import type { Session } from '../types';
+import { useLiveRefresh } from '../utils/live';
 
 export default function History() {
   const user = useCurrentUser()!;
@@ -23,6 +24,7 @@ export default function History() {
     sessionsApi.history({ search, status, sort }).then(setItems).catch((e) => message.error(errorMessage(e)));
   }, [search, status, sort, message]);
   useEffect(load, [load]);
+  useLiveRefresh(['session_accepted', 'session_scheduled', 'session_cancelled', 'session_finished'], load);
 
   return (
     <div className="container page" style={{ maxWidth: 900 }}>

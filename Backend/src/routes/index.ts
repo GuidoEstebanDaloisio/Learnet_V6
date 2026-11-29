@@ -49,6 +49,7 @@ r.delete('/mentorships/:id', ...mentorsOnly, mentorships.deleteMentorship);
 
 // Sesiones
 r.get('/sessions/slots', ...members, sessions.availableSlots);
+r.get('/sessions/slots/month', ...members, sessions.availableMonth);
 r.post('/sessions', ...studentsOnly, sessions.requestSession);
 r.post('/sessions/:id/review', ...studentsOnly, sessions.rateSession);
 r.get('/sessions/requests', ...mentorsOnly, sessions.pendingRequests);
@@ -76,6 +77,8 @@ r.post('/requests/:id/delete-reported', ...admins, requests.deleteReportedUser);
 
 // Notificaciones (cualquier usuario logueado)
 r.get('/notifications', requireAuth, notifications.myNotifications);
+r.post('/notifications/stream-ticket', requireAuth, notifications.streamTicket);
+r.get('/notifications/stream', notifications.stream); // se autentica con el ticket
 r.patch('/notifications/read-all', requireAuth, notifications.markAllRead);
 r.patch('/notifications/:id/read', requireAuth, notifications.markRead);
 

@@ -10,6 +10,7 @@ import TopicChips from '../components/TopicChips';
 import { fmtDateTime, fullName } from '../utils/format';
 import type { Session } from '../types';
 import { validated } from '../utils/forms';
+import { useLiveRefresh } from '../utils/live';
 
 /** Solicitudes de sesión recibidas (solo mentores) */
 export default function Requests() {
@@ -25,6 +26,7 @@ export default function Requests() {
     sessionsApi.pending().then(setItems).catch((e) => message.error(errorMessage(e)));
   }, [message]);
   useEffect(load, [load]);
+  useLiveRefresh(['session_requested'], load);
 
   const accept = async () => {
     const vals = await validated(form);

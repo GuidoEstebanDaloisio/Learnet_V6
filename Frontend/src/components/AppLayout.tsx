@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Drawer, Dropdown, Grid, Menu, type MenuProps } from 'antd';
 import { LogoutOutlined, UserOutlined, EditOutlined, MenuOutlined } from '@ant-design/icons';
 import { useAppDispatch, useCurrentUser } from '../store';
 import { logout } from '../store/authSlice';
-import { sessionsApi } from '../api';
+import { adminApi, sessionsApi } from '../api';
+import { useLiveRefresh } from '../utils/live';
 import { env } from '../config/env';
 import UserAvatar from './UserAvatar';
 import NotificationBell from './NotificationBell';
@@ -34,11 +35,14 @@ export default function AppLayout() {
 
   useEffect(() => setDrawer(false), [pathname]);
 
-  // Cantidad de solicitudes pendientes para el mentor (badge del menú)
-  useEffect(() => {
-    if (user?.role !== 'mentor') return;
-    sessionsApi.pending().then((r) => setPending(r.length)).catch(() => undefined);
-  }, [user?.role, pathname]);
+  // Cantidad de solicitudes pendientes (badge del menú): sesiones para el mentor, denuncias y temas para el admin
+  const loadPending = useCallback(() => {
+    if (user?.role === 'mentor') sessionsApi.pending().then((r) => setPending(r.length)).catch(() => undefined);
+    if (user?.role === 'admin') adminApi.dashboard().then((r) => setPending(r.pendingRequests.total)).catch(() => undefined);
+  }, [user?.role]);
+  useEffect(loadPending, [loadPending, pathname]);
+  // Se actualiza al instante cuando llega una notificación
+  useLiveRefresh('all', loadPending);
 
   const items: MenuProps['items'] = !user
     ? [
@@ -50,7 +54,14 @@ export default function AppLayout() {
           { key: '/admin', label: <Link to="/admin">Dashboard</Link> },
           { key: '/admin/usuarios', label: <Link to="/admin/usuarios">Usuarios</Link> },
           { key: '/admin/temas', label: <Link to="/admin/temas">Temas</Link> },
-          { key: '/admin/solicitudes', label: <Link to="/admin/solicitudes">Solicitudes</Link> },
+          {
+            key: '/admin/solicitudes',
+            label: (
+              <Link to="/admin/solicitudes">
+                Solicitudes <Badge count={pending} size="small" offset={[4, -2]} />
+              </Link>
+            ),
+          },
           { key: '/explorar', label: <Link to="/explorar">Explorar mentores</Link> },
         ]
       : [

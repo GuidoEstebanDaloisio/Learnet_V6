@@ -119,10 +119,17 @@ export interface AppNotification {
     | 'session_rejected'
     | 'session_scheduled'
     | 'session_finished'
-    | 'session_cancelled';
+    | 'session_cancelled'
+    | 'admin_request';
   title: string;
   message?: string;
   link?: string;
   read: boolean;
   createdAt: string;
+}
+
+/** Disponibilidad de un día en el calendario para pedir sesión */
+export interface DayAvailability {
+  level: 'none' | 'few' | 'ok';
+  free: number;
 }

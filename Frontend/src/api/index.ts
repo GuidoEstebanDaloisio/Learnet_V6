@@ -1,6 +1,6 @@
 import { api } from './client';
 import type {
-  AdminRequest, AppNotification, DashboardStats, MentorSummary, Mentorship, Paged, Review, Role, Session, Topic, Unavailability, User,
+  AdminRequest, AppNotification, DashboardStats, DayAvailability, MentorSummary, Mentorship, Paged, Review, Role, Session, Topic, Unavailability, User,
 } from '../types';
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -51,6 +51,8 @@ export const mentorshipsApi = {
 
 export const sessionsApi = {
   slots: (params: { mentorshipId: string; day: string; studentId?: string }) => data<string[]>(api.get('/sessions/slots', { params })),
+  monthSlots: (params: { mentorshipId: string; month: string; studentId?: string }) =>
+    data<Record<string, DayAvailability>>(api.get('/sessions/slots/month', { params })),
   request: (body: { mentorshipId: string; date: string; message?: string }) => data<Session>(api.post('/sessions', body)),
   pending: () => data<Session[]>(api.get('/sessions/requests')),
   accept: (id: string, meetingLink: string) => data<Session>(api.patch(`/sessions/${id}/accept`, { meetingLink })),
@@ -89,4 +91,5 @@ export const notificationsApi = {
   mine: () => data<{ items: AppNotification[]; unread: number }>(api.get('/notifications')),
   markRead: (id: string) => data<AppNotification>(api.patch(`/notifications/${id}/read`)),
   markAllRead: () => data(api.patch('/notifications/read-all')),
+  streamTicket: () => data<{ ticket: string }>(api.post('/notifications/stream-ticket')),
 };

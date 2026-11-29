@@ -9,6 +9,7 @@ import { fmtDateTime, fullName } from '../../utils/format';
 import { statusColors } from '../../theme/theme';
 import type { AdminRequest, UserRef } from '../../types';
 import { validated } from '../../utils/forms';
+import { useLiveRefresh } from '../../utils/live';
 
 const FILTERS = [
   { value: 'pending', label: 'Pendientes' },
@@ -41,6 +42,7 @@ export default function AdminRequests() {
     requestsApi.list({ search, filters, sort }).then(setItems).catch((e) => message.error(errorMessage(e))).finally(() => setLoading(false));
   }, [search, filters, sort, message]);
   useEffect(load, [load]);
+  useLiveRefresh(['admin_request'], load);
 
   useEffect(() => {
     if (!viewId) return setDetail(null);

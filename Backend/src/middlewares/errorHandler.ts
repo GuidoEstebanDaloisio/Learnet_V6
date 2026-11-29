@@ -3,15 +3,16 @@ import mongoose from 'mongoose';
 import { MulterError } from 'multer';
 import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
+import { safeUrl } from '../utils/helpers';
 
 export function notFoundHandler(req: Request, res: Response) {
-  res.status(404).json({ message: `Ruta no encontrada: ${req.method} ${req.originalUrl}` });
+  res.status(404).json({ message: `Ruta no encontrada: ${req.method} ${safeUrl(req.originalUrl)}` });
 }
 
 /** Manejador central: traduce errores conocidos y loguea los inesperados. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
-  const ctx = `${req.method} ${req.originalUrl} user=${req.user?.id ?? 'anon'}`;
+  const ctx = `${req.method} ${safeUrl(req.originalUrl)} user=${req.user?.id ?? 'anon'}`;
 
   if (err instanceof AppError) {
     if (err.status >= 500) logger.error(`${ctx} -> ${err.message}`, { stack: err.stack });

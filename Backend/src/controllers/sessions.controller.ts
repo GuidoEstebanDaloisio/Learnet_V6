@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import { SessionStatus, Session, Mentorship, Unavailability, Review, User, Topic } from '../models';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError';
 import { assertObjectId, parseDate, searchRegex } from '../utils/helpers';
-import { assertSlotFree, endOf, freeSlots, hasUnavailabilityOverlap } from '../services/availability';
+import { assertSlotFree, endOf, freeSlots, hasUnavailabilityOverlap, monthAvailability } from '../services/availability';
 import { refreshMentorRating } from '../services/ratings';
 import { logger } from '../utils/logger';
 import { nameOf, notify, when } from '../services/notifications';
@@ -48,19 +48,27 @@ const ownerField = (role: string) => (role === 'mentor' ? 'mentor' : 'student');
 
 // ---------- Alumno ----------
 
-/** Horarios libres para solicitar una mentoría en un día dado */
-export async function availableSlots(req: Request, res: Response) {
+/** Quién reserva y si se respeta el horario laboral (el mentor puede programar fuera de horario) */
+async function slotContext(req: Request) {
   const mentorship = await Mentorship.findOne({ _id: assertObjectId(req.query.mentorshipId, 'Mentoría'), deleted: false });
   if (!mentorship) throw notFound('Mentoría no encontrada');
-  let studentId = req.user!.id;
-  let enforce = true;
-  // El mentor también lo usa para "Programar nueva sesión" (sin restricción de horario laboral)
   if (req.user!.role === 'mentor') {
     if (String(mentorship.mentor) !== req.user!.id) throw forbidden();
-    studentId = assertObjectId(req.query.studentId, 'Alumno');
-    enforce = false;
+    return { mentorship, studentId: assertObjectId(req.query.studentId, 'Alumno'), enforce: false };
   }
+  return { mentorship, studentId: req.user!.id, enforce: true };
+}
+
+/** Horarios libres para solicitar una mentoría en un día dado */
+export async function availableSlots(req: Request, res: Response) {
+  const { mentorship, studentId, enforce } = await slotContext(req);
   res.json(await freeSlots(mentorship.mentor, studentId, String(req.query.day ?? ''), enforce));
+}
+
+/** Disponibilidad de cada día del mes, para marcar el calendario antes de elegir */
+export async function availableMonth(req: Request, res: Response) {
+  const { mentorship, studentId, enforce } = await slotContext(req);
+  res.json(await monthAvailability(mentorship.mentor, studentId, String(req.query.month ?? ''), enforce));
 }
 
 export async function requestSession(req: Request, res: Response) {
