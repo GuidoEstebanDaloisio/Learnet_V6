@@ -6,7 +6,7 @@ export const TOKEN_KEY = 'learnet_token';
 
 export const api = axios.create({ baseURL: env.apiUrl });
 
-// Adjunta el JWT guardado en localStorage a cada request
+// Agregar el JWT de localStorage a cada pedido
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -15,7 +15,7 @@ api.interceptors.request.use((config) => {
 
 type Listener = () => void;
 let onUnauthorized: Listener = () => undefined;
-/** El store registra qué hacer cuando el token expira (cerrar sesión) */
+// Qué hacer cuando el token vence (lo define el store: cerrar sesión)
 export const setUnauthorizedHandler = (fn: Listener) => {
   onUnauthorized = fn;
 };
@@ -32,7 +32,7 @@ api.interceptors.response.use(
   },
 );
 
-/** Mensaje legible a partir de un error de axios */
+// Mensaje a partir de un error de la API
 export function errorMessage(err: unknown, fallback = 'Ocurrió un error inesperado'): string {
   if (axios.isAxiosError(err)) {
     if (!err.response) return 'No se pudo conectar con el servidor. Revisá que el backend esté corriendo.';

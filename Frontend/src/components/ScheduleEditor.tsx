@@ -3,7 +3,7 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ScheduleSlot } from '../types';
 import { DAYS } from '../utils/format';
 
-/** Opciones de hora cada 30 minutos */
+// Horas cada 30 minutos
 const HOURS = Array.from({ length: 49 }, (_, i) => {
   const h = String(Math.floor(i / 2)).padStart(2, '0');
   const m = i % 2 ? '30' : '00';
@@ -15,7 +15,7 @@ interface Props {
   onChange?: (v: ScheduleSlot[]) => void;
 }
 
-/** Editor del horario laboral del mentor: una fila por franja (día + desde + hasta) */
+// Editor del horario del mentor: una fila por franja (día, desde, hasta)
 export default function ScheduleEditor({ value = [], onChange }: Props) {
   const update = (i: number, patch: Partial<ScheduleSlot>) => onChange?.(value.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
   const add = () => {

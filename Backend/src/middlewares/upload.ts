@@ -14,7 +14,7 @@ const storage = multer.diskStorage({
   },
 });
 
-/** Subida de foto de perfil: solo imágenes, tamaño máximo configurable por .env */
+// Subida de foto de perfil (tamaño máximo en .env)
 export const avatarUpload = multer({
   storage,
   limits: { fileSize: env.maxAvatarMb * 1024 * 1024 },

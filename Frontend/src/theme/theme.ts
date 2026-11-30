@@ -1,25 +1,17 @@
-/**
- * themes.ts: ÚNICO lugar donde se define el diseño de Learnet.
- * Los colores, tipografías, radios y espaciados se declaran acá una vez y se
- * aplican a Ant Design (ConfigProvider), a Material UI (ThemeProvider) y a los
- * estilos propios (variables CSS inyectadas en :root).
- *
- * Concepto visual: "cuaderno". Azul tapa de cuaderno como color principal,
- * amarillo resaltador para lo que hay que mirar, y la cuadrícula del cuaderno
- * como textura del hero.
- */
+// Diseño del sitio: Ant Design, Material UI y el CSS propio
+// Concepto visual: cuaderno (azul de tapa, amarillo resaltador y cuadrícula)
 import type { ThemeConfig } from 'antd';
 import { createTheme } from '@mui/material/styles';
 
 export const colors = {
-  ink: '#1E2A5A', // azul tapa de cuaderno: header, títulos, botón principal
+  ink: '#1E2A5A', // Tapa: barra superior, títulos, botón principal
   inkHover: '#2D3C7A',
-  inkSoft: '#E8ECF8', // fondos suaves del color principal
-  highlight: '#FFD84D', // amarillo resaltador: estrellas, foco, CTA del hero
+  inkSoft: '#E8ECF8', // Fondo del color principal
+  highlight: '#FFD84D', // Resaltador: estrellas, foco y botón del inicio
   highlightSoft: '#FFF4C7',
-  paper: '#F5F7FC', // fondo general de la app
+  paper: '#F5F7FC', // Fondo general
   surface: '#FFFFFF',
-  grid: '#DCE3F2', // líneas de la cuadrícula y bordes
+  grid: '#DCE3F2', // Cuadrícula y Bordes
   text: '#1A1F36',
   textMuted: '#5B6584',
   success: '#1F8A70',
@@ -47,10 +39,10 @@ export const shadows = {
   raised: '0 18px 40px -20px rgba(30, 42, 90, 0.45)',
 } as const;
 
-/** Escala tipográfica (px), razón ~1.25 */
+// Tamaños de letra (px)
 export const typeScale = { xs: 12, sm: 14, base: 16, md: 18, lg: 22, xl: 28, xxl: 36, hero: 56 } as const;
 
-/** Colores de cada estado de sesión / solicitud */
+// Color de cada estado de sesión o solicitud
 export const statusColors: Record<string, string> = {
   pending: colors.warning,
   scheduled: colors.info,
@@ -60,14 +52,14 @@ export const statusColors: Record<string, string> = {
   completed: colors.success,
 };
 
-/** Respeta la preferencia del sistema "reducir animaciones" (Windows: Efectos de animación desactivados) */
+// Respetar "reducir animaciones" del sistema operativo
 export const prefersReducedMotion =
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-// ---------------- Ant Design ----------------
+// -----------------ANT DESIGN-----------------
 export const antdTheme: ThemeConfig = {
   token: {
-    motion: !prefersReducedMotion, // desactiva las animaciones de AntD de forma segura
+    motion: !prefersReducedMotion, // apagar animaciones de AntD de forma segura
     colorPrimary: colors.ink,
     colorLink: colors.info,
     colorSuccess: colors.success,
@@ -97,7 +89,7 @@ export const antdTheme: ThemeConfig = {
   },
 };
 
-// ---------------- Material UI ----------------
+// -----------------MATERIAL UI-----------------
 export const muiTheme = createTheme({
   palette: {
     primary: { main: colors.ink },
@@ -127,7 +119,7 @@ export const muiTheme = createTheme({
   },
 });
 
-/** Variables CSS para los estilos propios (index.css las usa con var(--...)) */
+// Variables CSS para index.css (se usan con var(--...))
 export function applyCssVariables() {
   const root = document.documentElement;
   const vars: Record<string, string> = {

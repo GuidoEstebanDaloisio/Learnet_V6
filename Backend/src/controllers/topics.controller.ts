@@ -20,7 +20,7 @@ export async function listTopics(req: Request, res: Response) {
   res.json(topics);
 }
 
-/** Crea un tema validando que no exista otro con el mismo nombre (ignora mayúsculas y acentos) */
+// Crear tema sin repetir nombre (ignora mayusculas y tildes)
 export async function createTopicRecord(nameRaw: unknown, descriptionRaw: unknown) {
   const name = String(nameRaw ?? '').trim();
   if (!name) throw badRequest('El nombre del tema es obligatorio');

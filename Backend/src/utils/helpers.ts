@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { badRequest } from './AppError';
 
-/** Escapa un texto para usarlo dentro de una RegExp (búsquedas). */
+// Escapar un texto para usarlo en una búsqueda (RegExp)
 export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const searchRegex = (q: unknown) =>
@@ -25,7 +25,7 @@ export function requireFields(body: Record<string, unknown>, fields: string[]) {
 
 export const isEmail = (v: unknown) => typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
-/** Convierte "HH:mm" a minutos desde las 00:00 */
+// Convertir "HH:mm" a minutos
 export const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
@@ -33,7 +33,7 @@ export const toMinutes = (hhmm: string) => {
 
 export const sortDir = (sort: unknown, oldestKey = 'oldest') => (sort === oldestKey ? 1 : -1);
 
-/** Fecha legible en la zona horaria de la app, ej: "12/10/2026 18:00" */
+// Fecha legible (ej: 12/10/2026 18:00)
 export const formatDate = (d: Date) =>
   new Intl.DateTimeFormat('es-AR', {
     timeZone: process.env.TZ,
@@ -45,5 +45,5 @@ export const formatDate = (d: Date) =>
     hour12: false,
   }).format(d);
 
-/** URL apta para el log: oculta el ticket de la conexión en tiempo real */
+// URL para el log, con el ticket oculto
 export const safeUrl = (url: string) => url.replace(/([?&]ticket=)[^&]+/, '$1***');

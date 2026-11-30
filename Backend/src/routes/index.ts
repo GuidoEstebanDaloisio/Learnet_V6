@@ -36,12 +36,12 @@ r.get('/users', ...admins, users.listUsers);
 r.post('/users/admin', ...admins, users.createAdmin);
 r.delete('/users/:id', ...admins, users.deleteUser);
 
-// Temas (admin)
+// Temas Admin
 r.post('/topics', ...admins, topics.createTopic);
 r.put('/topics/:id', ...admins, topics.updateTopic);
 r.delete('/topics/:id', ...admins, topics.deleteTopic);
 
-// Mis mentorías (mentor)
+// Mis mentorías
 r.get('/mentorships/mine', ...mentorsOnly, mentorships.myMentorships);
 r.post('/mentorships', ...mentorsOnly, mentorships.createMentorship);
 r.put('/mentorships/:id', ...mentorsOnly, mentorships.updateMentorship);
@@ -61,7 +61,7 @@ r.post('/sessions/:id/extra', ...mentorsOnly, sessions.scheduleExtra);
 r.get('/sessions/history', ...members, sessions.history);
 r.get('/sessions/agenda', ...members, sessions.agenda);
 
-// Fuera de servicio (mentor)
+// Fuera de servicio
 r.post('/unavailability', ...mentorsOnly, unav.createUnavailability);
 r.delete('/unavailability/:id', ...mentorsOnly, unav.deleteUnavailability);
 
@@ -75,14 +75,14 @@ r.patch('/requests/:id/reject', ...admins, requests.rejectRequest);
 r.post('/requests/:id/accept-topic', ...admins, requests.acceptTopicRequest);
 r.post('/requests/:id/delete-reported', ...admins, requests.deleteReportedUser);
 
-// Notificaciones (cualquier usuario logueado)
+// Notificaciones (cualquier usuario)
 r.get('/notifications', requireAuth, notifications.myNotifications);
 r.post('/notifications/stream-ticket', requireAuth, notifications.streamTicket);
 r.get('/notifications/stream', notifications.stream); // se autentica con el ticket
 r.patch('/notifications/read-all', requireAuth, notifications.markAllRead);
 r.patch('/notifications/:id/read', requireAuth, notifications.markRead);
 
-// Errores del frontend
+// Errores del frontend (logueo)
 r.post('/logs', optionalAuth, logs.clientLog);
 
 // Dashboard

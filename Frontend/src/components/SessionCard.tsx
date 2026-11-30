@@ -13,7 +13,7 @@ interface Props {
   actions?: ReactNode;
 }
 
-/** Tarjeta de sesión usada en Historial y Agenda */
+// Tarjeta de sesión (Historial y Agenda)
 export default function SessionCard({ session: s, viewerRole, actions }: Props) {
   const navigate = useNavigate();
   const other = viewerRole === 'mentor' ? s.student : s.mentor;

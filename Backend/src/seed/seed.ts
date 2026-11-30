@@ -1,8 +1,4 @@
-/**
- * Migración inicial de datos.
- *   npm run seed           -> carga los datos solo si la base está vacía
- *   npm run seed -- --reset -> BORRA todo y vuelve a cargar
- */
+// Migración inicial: "npm run seed" carga datos si la base está vacía; "npm run seed:reset" borra todo y recarga
 import mongoose, { Types } from 'mongoose';
 import { env } from '../config/env';
 import { Notification, SessionStatus, User, Topic, Mentorship, Session, Review, Unavailability, AdminRequest } from '../models';
@@ -12,7 +8,7 @@ import { logger } from '../utils/logger';
 const PASSWORD = 'Learnet123';
 const H = env.sessionDurationMin * 60 * 1000;
 
-/** Fecha relativa a hoy, a una hora local dada */
+// Fecha relativa a hoy, a una hora dada
 function at(daysFromToday: number, hour: number) {
   const d = new Date();
   d.setDate(d.getDate() + daysFromToday);
@@ -53,11 +49,11 @@ async function run() {
   }
   await Promise.all([User.syncIndexes(), Topic.syncIndexes(), Review.syncIndexes()]);
 
-  // ---------- Temas ----------
+  // -----------------TEMAS-----------------
   const topicDocs = await Topic.create(TOPICS.map(([name, description]) => ({ name, description })));
   const T = Object.fromEntries(topicDocs.map((t) => [t.name, t._id])) as Record<string, Types.ObjectId>;
 
-  // ---------- Usuarios ----------
+  // -----------------USUARIOS-----------------
   const base = { password: PASSWORD };
   const [admin] = await User.create([
     { ...base, role: 'admin' as const, firstName: 'Guido', lastName: 'Admin', email: 'admin@learnet.com', birthDate: new Date('1990-05-10'), credential: 'ADM-0001' },
@@ -88,7 +84,7 @@ async function run() {
   );
   const [ana, tomas, micaela, bruno, paula] = students;
 
-  // ---------- Mentorías ----------
+  // -----------------MENTORIAS-----------------
   const ms = await Mentorship.create([
     { mentor: M.Martín._id, title: 'Primeros pasos en programación', description: 'Fundamentos de lógica y programación con JavaScript desde cero.', topics: [T['Programación'], T['JavaScript']] },
     { mentor: M.Martín._id, title: 'APIs REST con Node y Express', description: 'Construí un backend profesional con autenticación JWT y MongoDB.', topics: [T['Node.js'], T['Bases de datos']] },
@@ -104,7 +100,7 @@ async function run() {
     { mentor: M.Julieta._id, title: 'Contabilidad básica', description: 'Asientos contables, libro diario y balance.', topics: [T['Contabilidad']] },
   ]);
 
-  // ---------- Sesiones ----------
+  // -----------------SESIONES-----------------
   type S = { m: number; student: Types.ObjectId; date: Date; status: SessionStatus; link?: string; message?: string };
   const sessions: S[] = [
     // Finalizadas (pasado)
@@ -122,7 +118,7 @@ async function run() {
     { m: 4, student: micaela._id, date: at(4, 15), status: 'scheduled' },
     { m: 6, student: ana._id, date: at(5, 9), status: 'scheduled' },
     { m: 9, student: paula._id, date: at(6, 18), status: 'scheduled' },
-    // Programada que ya empezó (para probar "Finalizar sesión")
+    // Programada que ya empezó (para probar "Finalizar")
     { m: 1, student: bruno._id, date: at(-1, 20), status: 'scheduled' },
     // Solicitudes pendientes
     { m: 1, student: tomas._id, date: at(7, 19), status: 'pending', message: 'Quiero armar mi primera API para un proyecto de la facultad.' },
@@ -143,7 +139,7 @@ async function run() {
     })),
   );
 
-  // ---------- Reseñas ----------
+  // -----------------RESEÑAS-----------------
   const reviews: [number, number, string][] = [
     [0, 5, 'Martín explica con una paciencia enorme. ¡Súper recomendable!'],
     [1, 4, 'Muy buena clase, me ordenó un montón las ideas.'],
@@ -161,14 +157,14 @@ async function run() {
   }
   for (const m of mentors) await refreshMentorRating(m._id);
 
-  // ---------- Fuera de servicio ----------
+  // -----------------AUSENCIAS-----------------
   const offDay = at(12, 0); // un día completo fuera de servicio
   await Unavailability.create([
     { mentor: M.Martín._id, from: offDay, to: new Date(offDay.getTime() + 24 * 3600 * 1000), allDay: true },
     { mentor: M.Sofía._id, from: at(1, 9), to: at(1, 13) },
   ]);
 
-  // ---------- Solicitudes a administración ----------
+  // -----------------SOLICITUDES PARA ADMINS-----------------
   await AdminRequest.create([
     { type: 'report', requester: tomas._id, requesterName: 'Tomás Silva', reportedUser: bruno._id, reportedUserName: 'Bruno Acosta', message: 'Me envió mensajes ofensivos a través de la plataforma después de una sesión grupal.' },
     { type: 'report', requester: M.Diego._id, requesterName: 'Diego Fernández', reportedUser: paula._id, reportedUserName: 'Paula Benítez', message: 'Reservó tres sesiones y no se presentó a ninguna sin avisar.', status: 'completed', resolvedBy: admin._id, resolvedAt: new Date() },
@@ -176,7 +172,7 @@ async function run() {
     { type: 'topic', requester: M.Lucas._id, requesterName: 'Lucas Pereyra', topicName: 'Figma', topicDescription: 'Uso avanzado de Figma: componentes, variables y prototipos.' },
   ]);
 
-  // ---------- Notificaciones de ejemplo ----------
+  // -----------------NOTIFICACIONES-----------------
   await Notification.create([
     { user: ana._id, type: 'session_accepted', title: 'Tu solicitud para "Primeros pasos en programación" fue aceptada', message: 'Martín Gómez confirmó la sesión. El link de la reunión se habilita en tu agenda a esa hora.', link: '/agenda' },
     { user: M.Martín._id, type: 'session_requested', title: 'Nueva solicitud para "Primeros pasos en programación"', message: 'Micaela Rojas pidió una sesión.', link: '/solicitudes' },

@@ -18,7 +18,10 @@ async function parseInput(body: Record<string, unknown>) {
   return { title, description, topics };
 }
 
-/** Mis mentorías (mentor logueado) */
+
+
+
+// Mis mentorías
 export async function myMentorships(req: Request, res: Response) {
   const rx = searchRegex(req.query.search);
   const filter: Record<string, unknown> = { mentor: req.user!.id, deleted: false };
@@ -33,12 +36,14 @@ export async function myMentorships(req: Request, res: Response) {
   res.json(items);
 }
 
+
 export async function createMentorship(req: Request, res: Response) {
   const data = await parseInput(req.body ?? {});
   const m = await Mentorship.create({ ...data, mentor: req.user!.id });
   res.status(201).json(await m.populate('topics', 'name'));
 }
 
+// Verificación
 async function ownMentorship(req: Request) {
   const m = await Mentorship.findOne({ _id: assertObjectId(req.params.id), deleted: false });
   if (!m) throw notFound('Mentoría no encontrada');
@@ -46,12 +51,14 @@ async function ownMentorship(req: Request) {
   return m;
 }
 
+
 export async function updateMentorship(req: Request, res: Response) {
   const m = await ownMentorship(req);
   m.set(await parseInput(req.body ?? {}));
   await m.save();
   res.json(await m.populate('topics', 'name'));
 }
+
 
 export async function deleteMentorship(req: Request, res: Response) {
   const m = await ownMentorship(req);

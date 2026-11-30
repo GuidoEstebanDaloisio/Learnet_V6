@@ -8,7 +8,7 @@ import type { DayAvailability } from '../types';
 
 interface Props {
   mentorshipId: string;
-  studentId?: string; // solo cuando el mentor programa una sesión extra
+  studentId?: string; // solo para la sesión extra del mentor
   value?: string;
   onChange?: (iso?: string) => void;
 }
@@ -19,19 +19,13 @@ const LEVEL_TEXT: Record<DayAvailability['level'], string> = {
   none: 'Sin horarios disponibles',
 };
 
-/**
- * Selector de fecha y hora.
- * 1. El calendario ya marca cada día: con lugar (punto verde), pocos horarios (punto naranja)
- *    o sin horarios (deshabilitado), así no hay que entrar día por día para averiguarlo.
- * 2. Al elegir un día se muestran solo los horarios en los que ni el mentor ni el alumno
- *    tienen algo programado.
- */
+// Selector de fecha y hora: el calendario marca la disponibilidad y muestra solo horarios libres
 export default function SlotPicker({ mentorshipId, studentId, value, onChange }: Props) {
   const [day, setDay] = useState<Dayjs | null>(null);
   const [slots, setSlots] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Disponibilidad por día ("YYYY-MM-DD"), se va completando a medida que se recorren los meses
+  // Disponibilidad por día (se completa al recorrer los meses)
   const [availability, setAvailability] = useState<Record<string, DayAvailability>>({});
   const [loadingMonths, setLoadingMonths] = useState<Set<string>>(new Set());
   const [loadedMonths, setLoadedMonths] = useState<Set<string>>(new Set());
@@ -47,7 +41,7 @@ export default function SlotPicker({ mentorshipId, studentId, value, onChange }:
           setAvailability((a) => ({ ...a, ...r }));
           setLoadedMonths((s) => new Set(s).add(month));
         })
-        .catch(() => undefined) // si falla, el calendario funciona igual que antes (sin marcas)
+        .catch(() => undefined) // si falla, el calendario funciona sin marcas
         .finally(() =>
           setLoadingMonths((s) => {
             const n = new Set(s);
@@ -59,10 +53,9 @@ export default function SlotPicker({ mentorshipId, studentId, value, onChange }:
     [mentorshipId, studentId, loadedMonths, loadingMonths],
   );
 
-  // Mes actual apenas se abre la ventana
+  // Cargar el mes actual al abrir
   useEffect(() => {
     loadMonth(dayjs());
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar o al cambiar de mentoría/alumno
   }, [mentorshipId, studentId]);
 
   useEffect(() => {
@@ -75,7 +68,6 @@ export default function SlotPicker({ mentorshipId, studentId, value, onChange }:
       .then(setSlots)
       .catch((e) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo recargar al cambiar el día
   }, [day, mentorshipId, studentId]);
 
   const infoOf = (d: Dayjs) => availability[d.format('YYYY-MM-DD')];

@@ -26,7 +26,7 @@ export default function Dashboard() {
     adminApi.dashboard().then(setStats).catch((e) => setError(errorMessage(e)));
   }, []);
   useEffect(load, [load]);
-  useLiveRefresh(['admin_request'], load); // se actualiza solo cuando llega una denuncia o un pedido de tema
+  useLiveRefresh(['admin_request'], load); // actualizar al llegar una denuncia o pedido de tema
 
   return (
     <div className="container page">

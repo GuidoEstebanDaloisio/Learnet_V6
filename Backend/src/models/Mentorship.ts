@@ -6,7 +6,7 @@ const mentorshipSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, required: true, trim: true, maxlength: 2000 },
     topics: [{ type: Types.ObjectId, ref: 'Topic', required: true }],
-    // Borrado lógico: las sesiones históricas siguen referenciando la mentoría
+    // Borrado lógico: el historial sigue mostrando la mentoría
     deleted: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },

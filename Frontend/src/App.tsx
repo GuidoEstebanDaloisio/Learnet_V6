@@ -36,7 +36,7 @@ export default function App() {
           <Route path="/registro" element={<Register />} />
           <Route path="/explorar" element={<Explore />} />
 
-          {/* Cualquier usuario logueado */}
+          {/* Cualquier usuario con login */}
           <Route element={<ProtectedRoute />}>
             <Route path="/perfil/editar" element={<EditProfile />} />
             <Route path="/perfil/:id" element={<Profile />} />

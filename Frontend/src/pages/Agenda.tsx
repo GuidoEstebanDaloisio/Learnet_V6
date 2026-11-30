@@ -15,7 +15,7 @@ import type { Session, Unavailability } from '../types';
 import { validated } from '../utils/forms';
 import { useLiveRefresh } from '../utils/live';
 
-/** Etiqueta del calendario para un período fuera de servicio en un día dado */
+// Texto del calendario para una ausencia en un día
 function offLabel(u: Unavailability, d: Dayjs) {
   const start = dayjs(u.from).isAfter(d.startOf('day')) ? dayjs(u.from) : d.startOf('day');
   const end = dayjs(u.to).isBefore(d.add(1, 'day').startOf('day')) ? dayjs(u.to) : d.add(1, 'day').startOf('day');
@@ -44,7 +44,7 @@ export default function Agenda() {
   useEffect(load, [load]);
   useLiveRefresh(['session_accepted', 'session_scheduled', 'session_cancelled', 'session_finished'], load);
 
-  // Reloj: habilita botones cuando llega la hora y, si al alumno se le liberó un link, recarga
+  // Reloj (habilitar botones al llegar la hora y recargar si se liberó un link)
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
@@ -160,7 +160,7 @@ export default function Agenda() {
               onSelect={(d, info) => {
                 if (info.source !== 'date') return;
                 setSelectedDay(selectedDay && d.isSame(selectedDay, 'day') ? null : d);
-                if (!d.isSame(panel, 'month')) setPanel(d); // clic en un día gris del mes anterior/siguiente
+                if (!d.isSame(panel, 'month')) setPanel(d); // clic en un día de otro mes
               }}
               headerRender={() => (
                 <div className="cal-header">

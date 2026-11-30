@@ -12,16 +12,13 @@ import App from './App';
 import './index.css';
 
 applyCssVariables();
-installGlobalErrorLogging();
+installGlobalErrorLogging(); //Errores al back
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <ThemeProvider theme={muiTheme}>
-        {/* Las ventanas emergentes no se cierran al tocar afuera, para no perder lo escrito.
-            Se cierran con la X, con Cancelar o con la tecla Esc. */}
         <ConfigProvider theme={antdTheme} locale={esES} modal={{ mask: { closable: false } }}>
-          {/* Los avisos emergentes aparecen debajo de la barra superior para no tapar la campana */}
           <AntApp notification={{ top: layout.headerHeight + 12 }}>
             <ErrorBoundary>
               <App />

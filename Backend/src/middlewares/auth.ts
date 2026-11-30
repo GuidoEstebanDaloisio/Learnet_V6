@@ -10,7 +10,6 @@ export interface AuthUser {
 }
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: AuthUser;
@@ -37,13 +36,13 @@ async function decode(token: string): Promise<AuthUser> {
   } catch {
     throw unauthorized('Sesión inválida o expirada. Volvé a iniciar sesión.');
   }
-  // Verifica que el usuario siga existiendo (pudo haber sido eliminado por un admin)
+  // Verificar si el usuario siga existiendo (un admin pudo eliminarlo)
   const user = await User.findById(payload.sub).select('role').lean();
   if (!user) throw unauthorized('El usuario ya no existe');
   return { id: String(user._id), role: user.role as Role };
 }
 
-/** Exige un JWT válido en el header Authorization: Bearer <token> */
+// Pedir un JWT válido (header Authorization: Bearer <token>)
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token = readToken(req);
   if (!token) throw unauthorized();
@@ -51,14 +50,14 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   next();
 }
 
-/** Si viene un token lo valida, pero permite el acceso anónimo (ej: explorar mentores). */
+// JWT opcional (si viene se valida y si no se entra como visitante)
 export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
   const token = readToken(req);
   if (token) {
     try {
       req.user = await decode(token);
     } catch {
-      /* anónimo */
+      // visitante
     }
   }
   next();

@@ -9,7 +9,7 @@ export function notFoundHandler(req: Request, res: Response) {
   res.status(404).json({ message: `Ruta no encontrada: ${req.method} ${safeUrl(req.originalUrl)}` });
 }
 
-/** Manejador central: traduce errores conocidos y loguea los inesperados. */
+// Manejo central de errores: responde un mensaje claro y loguea los inesperados
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   const ctx = `${req.method} ${safeUrl(req.originalUrl)} user=${req.user?.id ?? 'anon'}`;

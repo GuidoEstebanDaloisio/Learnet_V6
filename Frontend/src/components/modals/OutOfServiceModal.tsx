@@ -7,11 +7,7 @@ import { validated } from '../../utils/forms';
 
 type Mode = 'day' | 'range';
 
-/**
- * Indicar período fuera de servicio:
- * - Día completo: se elige solo la fecha (de 00:00 a 23:59)
- * - Desde / hasta: fecha y hora de inicio y de fin (unas horas de un día o varios días)
- */
+// Marcar ausencia (día completo o rango desde/hasta)
 export default function OutOfServiceModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [form] = Form.useForm();
   const { message } = App.useApp();

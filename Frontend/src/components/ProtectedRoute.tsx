@@ -3,7 +3,7 @@ import { Spin } from 'antd';
 import { useAppSelector } from '../store';
 import type { Role } from '../types';
 
-/** Protege rutas: exige sesión iniciada y, opcionalmente, uno de los roles indicados */
+// Exige login y si lo pide un rol
 export default function ProtectedRoute({ roles }: { roles?: Role[] }) {
   const { user, status, token, loggedOut } = useAppSelector((s) => s.auth);
   const location = useLocation();

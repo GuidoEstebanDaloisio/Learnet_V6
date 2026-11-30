@@ -7,7 +7,7 @@ export function parseSchedule(value: unknown) {
   let raw = value;
   if (typeof raw === 'string') {
     try {
-      raw = JSON.parse(raw); // llega como string cuando el form es multipart
+      raw = JSON.parse(raw); // llega como texto cuando el formulario trae archivos
     } catch {
       throw badRequest('Horario inválido');
     }
@@ -29,7 +29,7 @@ export function validateBirthDate(value: unknown) {
   return d;
 }
 
-/** Campos comunes a todos los roles (alta y edición) */
+// Campos comunes a todos los roles
 export interface BaseFields {
   firstName?: string;
   lastName?: string;

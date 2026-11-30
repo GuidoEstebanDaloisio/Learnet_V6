@@ -6,7 +6,7 @@ import { fullName } from '../../utils/format';
 import type { Session } from '../../types';
 import { validated } from '../../utils/forms';
 
-/** El mentor programa otra sesión de la misma mentoría con el mismo alumno */
+// El mentor programa otra sesión con el mismo alumno
 export default function ExtraSessionModal({ base, onClose, onDone }: { base: Session | null; onClose: () => void; onDone: () => void }) {
   const [form] = Form.useForm();
   const { message } = App.useApp();

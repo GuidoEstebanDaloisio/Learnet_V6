@@ -1,4 +1,4 @@
-/** Error "esperado" con código HTTP, para responder al cliente con un mensaje claro. */
+// Error con código HTTP y mensaje claro para el usuario
 export class AppError extends Error {
   constructor(public status: number, message: string, public details?: unknown) {
     super(message);

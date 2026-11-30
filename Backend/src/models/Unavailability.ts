@@ -1,12 +1,12 @@
 import { Schema, model, Types } from 'mongoose';
 
-/** Período en el que un mentor está fuera de servicio. */
+// Periodo en que un mentor está fuera de servicio
 const unavailabilitySchema = new Schema(
   {
     mentor: { type: Types.ObjectId, ref: 'User', required: true, index: true },
     from: { type: Date, required: true },
     to: { type: Date, required: true },
-    allDay: { type: Boolean, default: false }, // marcado como "día completo"
+    allDay: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

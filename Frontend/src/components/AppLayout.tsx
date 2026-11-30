@@ -35,13 +35,13 @@ export default function AppLayout() {
 
   useEffect(() => setDrawer(false), [pathname]);
 
-  // Cantidad de solicitudes pendientes (badge del menú): sesiones para el mentor, denuncias y temas para el admin
+  // Contador de solicitudes pendientes
   const loadPending = useCallback(() => {
     if (user?.role === 'mentor') sessionsApi.pending().then((r) => setPending(r.length)).catch(() => undefined);
     if (user?.role === 'admin') adminApi.dashboard().then((r) => setPending(r.pendingRequests.total)).catch(() => undefined);
   }, [user?.role]);
   useEffect(loadPending, [loadPending, pathname]);
-  // Se actualiza al instante cuando llega una notificación
+  // Actualizar al llegar una notificación
   useLiveRefresh('all', loadPending);
 
   const items: MenuProps['items'] = !user

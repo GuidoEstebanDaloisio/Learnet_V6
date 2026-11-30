@@ -5,7 +5,7 @@ import { setUnauthorizedHandler } from '../api/client';
 
 export const store = configureStore({ reducer: { auth } });
 
-// Si el backend responde 401 (token vencido o usuario eliminado) se cierra la sesión
+// Si el backend responde 401, cerrar la sesión
 setUnauthorizedHandler(() => store.dispatch(sessionExpired()));
 
 export type RootState = ReturnType<typeof store.getState>;

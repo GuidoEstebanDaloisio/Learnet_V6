@@ -4,7 +4,7 @@ import { notFound, unauthorized } from '../utils/AppError';
 import { addClient, createTicket, redeemTicket } from '../services/realtime';
 import { assertObjectId } from '../utils/helpers';
 
-/** Últimas notificaciones del usuario logueado y cantidad sin leer */
+// Ultimas notificaciones del usuario logueado y cantidad sin leer
 export async function myNotifications(req: Request, res: Response) {
   const [items, unread] = await Promise.all([
     Notification.find({ user: req.user!.id }).sort({ createdAt: -1 }).limit(30).lean(),
@@ -28,12 +28,14 @@ export async function markAllRead(req: Request, res: Response) {
   res.json({ message: 'Todas las notificaciones quedaron como leídas' });
 }
 
-/** Paso 1: con el JWT se pide un ticket de un solo uso para abrir la conexión en tiempo real */
+
+// ACTUALIZACION A TIEMPO REAL
+// Primero: con el JWT se pide un ticket de un solo uso para abrir la conexión en tiempo real
 export function streamTicket(req: Request, res: Response) {
   res.json({ ticket: createTicket(req.user!.id) });
 }
 
-/** Paso 2: conexión abierta (Server-Sent Events) por la que llegan las notificaciones al instante */
+// Segundo: conexión abierta (Server-Sent Events) por la que llegan las notificaciones al instante
 export function stream(req: Request, res: Response) {
   const userId = redeemTicket(String(req.query.ticket ?? ''));
   if (!userId) throw unauthorized('Ticket inválido o vencido');

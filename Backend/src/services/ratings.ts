@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { Review, User } from '../models';
 
-/** Recalcula el promedio de valoraciones del mentor (se guarda para poder ordenar rápido). */
+// Recalcular el promedio de estrellas del mentor
 export async function refreshMentorRating(mentorId: string | Types.ObjectId) {
   const reviews = await Review.find({ mentor: mentorId }).select('rating').lean();
   const count = reviews.length;

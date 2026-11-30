@@ -14,14 +14,14 @@ async function removeFile(relPath?: string | null) {
   await fs.unlink(path.join(UPLOAD_DIR, path.basename(relPath))).catch(() => undefined);
 }
 
-/** Perfil de cualquier usuario (requiere estar logueado). */
+// Perfil de un usuario (requiere login)
 export async function getProfile(req: Request, res: Response) {
   const id = assertObjectId(req.params.id);
   const isSelf = id === req.user!.id;
   const user = await User.findById(id).select(isSelf ? '+credential' : '').lean();
   if (!user) throw notFound('Usuario no encontrado');
 
-  // La credencial solo la ve el propio administrador
+  // La credencial solo la ve el propio admin
   if (!(isSelf && user.role === 'admin')) delete (user as { credential?: string }).credential;
   delete (user as { password?: string }).password;
 
@@ -38,7 +38,7 @@ export async function getProfile(req: Request, res: Response) {
   res.json({ user, mentorships, reviews });
 }
 
-/** Editar el propio perfil. Acepta multipart/form-data con el campo "avatar" (imagen). */
+// Editar el propio perfil
 export async function updateMe(req: Request, res: Response) {
   const user = await User.findById(req.user!.id).select('+credential');
   if (!user) throw notFound();
@@ -67,7 +67,7 @@ export async function updateMe(req: Request, res: Response) {
   res.json(user.toJSON());
 }
 
-/** Listado de usuarios (admin) con búsqueda, filtro por roles y orden. */
+// Lista de usuarios para admins con búsqueda y filtro por rol y/u orden
 export async function listUsers(req: Request, res: Response) {
   const { search, roles, sort } = req.query;
   const filter: Record<string, unknown> = {};
@@ -85,7 +85,7 @@ export async function listUsers(req: Request, res: Response) {
   res.json(users);
 }
 
-/** Alta de un nuevo administrador (solo admins). */
+// Crear un administrador nuevo (solo admins)
 export async function createAdmin(req: Request, res: Response) {
   const body = req.body ?? {};
   const credential = String(body.credential ?? '').trim();
@@ -102,7 +102,7 @@ export async function createAdmin(req: Request, res: Response) {
   res.status(201).json(user.toJSON());
 }
 
-/** Elimina un usuario y limpia sus datos asociados. */
+// Eliminar usuario y limpiar sus datos relacionados
 export async function deleteUserCascade(id: string) {
   const user = await User.findById(id);
   if (!user) throw notFound('Usuario no encontrado');
@@ -140,7 +140,7 @@ export async function deleteUser(req: Request, res: Response) {
   const target = await User.findById(id).select('+credential').lean();
   if (!target) throw notFound('Usuario no encontrado');
 
-  // Para eliminar a otro administrador hay que ingresar la credencial de ese administrador
+  // Para eliminar a un admin hay que ingresar su credencial
   if (target.role === 'admin') {
     const credential = String(req.body?.credential ?? '');
     if (!credential) throw badRequest('Ingresá la credencial del administrador a eliminar');

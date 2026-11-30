@@ -20,13 +20,13 @@ function validLink(link: unknown) {
   return value;
 }
 
-/** Oculta el link de la reunión al alumno hasta que llegue la fecha y hora de la sesión */
+// Ocultar el link de la reunión al alumno hasta que llegue la fecha y hora de la sesión
 function hideLinkForStudent<T extends { date: Date; meetingLink?: string }>(s: T, role: string): T {
   if (role === 'student' && new Date(s.date).getTime() > Date.now()) return { ...s, meetingLink: '', linkLocked: true };
   return s;
 }
 
-/** Filtro de búsqueda por mentoría, tema o nombre de la contraparte */
+// Filtro de busqueda (tema, mentoria o nombre)
 async function searchFilter(search: unknown, role: string) {
   const rx = searchRegex(search);
   if (!rx) return {};
@@ -37,7 +37,7 @@ async function searchFilter(search: unknown, role: string) {
   return { $or: [{ mentorship: { $in: mentorshipIds } }, { [other]: { $in: userIds } }] };
 }
 
-/** Datos de una sesión ya "populada" que se usan en los textos de las notificaciones */
+// Datos de una sesión ya "populated" para usar en el texto de las notificaciones
 function sessionInfo(populated: { mentorship?: unknown; mentor?: unknown }) {
   const mentorship = populated.mentorship as { title?: string } | null;
   const mentor = populated.mentor as { firstName: string; lastName: string } | null;
@@ -46,9 +46,12 @@ function sessionInfo(populated: { mentorship?: unknown; mentor?: unknown }) {
 
 const ownerField = (role: string) => (role === 'mentor' ? 'mentor' : 'student');
 
-// ---------- Alumno ----------
 
-/** Quién reserva y si se respeta el horario laboral (el mentor puede programar fuera de horario) */
+
+
+// -----------------ALUMNO-----------------
+
+// Preparar los datos para calcular horarios libres
 async function slotContext(req: Request) {
   const mentorship = await Mentorship.findOne({ _id: assertObjectId(req.query.mentorshipId, 'Mentoría'), deleted: false });
   if (!mentorship) throw notFound('Mentoría no encontrada');
@@ -59,18 +62,19 @@ async function slotContext(req: Request) {
   return { mentorship, studentId: req.user!.id, enforce: true };
 }
 
-/** Horarios libres para solicitar una mentoría en un día dado */
+// Horarios libres para solicitar
 export async function availableSlots(req: Request, res: Response) {
   const { mentorship, studentId, enforce } = await slotContext(req);
   res.json(await freeSlots(mentorship.mentor, studentId, String(req.query.day ?? ''), enforce));
 }
 
-/** Disponibilidad de cada día del mes, para marcar el calendario antes de elegir */
+// Disponibilidad de cada día del mes (en calendario)
 export async function availableMonth(req: Request, res: Response) {
   const { mentorship, studentId, enforce } = await slotContext(req);
   res.json(await monthAvailability(mentorship.mentor, studentId, String(req.query.month ?? ''), enforce));
 }
 
+// Solicitar sesion
 export async function requestSession(req: Request, res: Response) {
   const { mentorshipId, date, message } = req.body ?? {};
   const mentorship = await Mentorship.findOne({ _id: assertObjectId(mentorshipId, 'Mentoría'), deleted: false });
@@ -120,9 +124,9 @@ export async function rateSession(req: Request, res: Response) {
   res.status(201).json(review);
 }
 
-// ---------- Mentor ----------
+// -----------------MENTOR-----------------
 
-/** Solicitudes pendientes recibidas por el mentor */
+// Solicitudes pendientes del mentor
 export async function pendingRequests(req: Request, res: Response) {
   const items = await Session.find({ mentor: req.user!.id, status: 'pending', date: { $gte: new Date() } })
     .populate(POPULATE)
@@ -143,7 +147,7 @@ export async function acceptRequest(req: Request, res: Response) {
   if (s.status !== 'pending') throw badRequest('La solicitud ya fue respondida');
   if (s.date.getTime() <= Date.now()) throw badRequest('La fecha de la solicitud ya pasó');
   s.meetingLink = validLink(req.body?.meetingLink);
-  // Por si mientras tanto se programó otra cosa en ese horario
+  // Se revisa que no se haya programado otra en ese horario
   const clash = await Session.exists({
     _id: { $ne: s._id },
     status: 'scheduled',
@@ -156,7 +160,7 @@ export async function acceptRequest(req: Request, res: Response) {
     throw conflict('Marcaste ese horario como fuera de servicio');
   s.status = 'scheduled';
   await s.save();
-  // Otras solicitudes pendientes en el mismo horario del mentor se rechazan
+  // Rechazar las otras solicitudes pendientes de ese horario
   const overlapping = await Session.find({
     _id: { $ne: s._id }, mentor: s.mentor, status: 'pending', date: { $lt: s.endDate }, endDate: { $gt: s.date },
   }).populate<{ mentorship: { title: string } | null }>('mentorship', 'title');
@@ -225,7 +229,7 @@ export async function finishSession(req: Request, res: Response) {
   res.json(populated);
 }
 
-/** Programar una sesión extra de una mentoría con el mismo alumno (sin nueva solicitud) */
+// Programar una sesión extra con el mismo alumno (sin nueva solicitud)
 export async function scheduleExtra(req: Request, res: Response) {
   const base = await ownSessionAsMentor(req);
   const mentorship = await Mentorship.findOne({ _id: base.mentorship, deleted: false });
@@ -252,9 +256,12 @@ export async function scheduleExtra(req: Request, res: Response) {
   res.status(201).json(populated);
 }
 
-// ---------- Ambos ----------
 
-/** Historial: sesiones programadas y finalizadas */
+
+
+// -----------------AMBOS-----------------
+
+// Historial (sesiones programadas y finalizadas)
 export async function history(req: Request, res: Response) {
   const { status, sort, search } = req.query;
   const role = req.user!.role;
@@ -270,7 +277,7 @@ export async function history(req: Request, res: Response) {
   res.json(items.map((s) => hideLinkForStudent(s, role)));
 }
 
-/** Agenda: sesiones programadas + períodos fuera de servicio (para el calendario) */
+// Agenda (sesiones programadas y ausencias)
 export async function agenda(req: Request, res: Response) {
   const { sort, search } = req.query;
   const role = req.user!.role;

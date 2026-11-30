@@ -170,7 +170,7 @@ export default function AdminRequests() {
         )}
       </Modal>
 
-      {/* Rechazar un pedido de tema: el motivo es obligatorio y le llega al mentor como notificación */}
+      {/* Rechazar tema: motivo obligatorio, se le notifica al mentor */}
       <Modal
         open={rejecting}
         title={`Rechazar el tema "${detail?.topicName ?? ''}"`}

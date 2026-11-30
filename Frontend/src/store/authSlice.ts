@@ -6,10 +6,10 @@ import type { User } from '../types';
 interface AuthState {
   token: string | null;
   user: User | null;
-  /** 'idle' hasta que se valida el token guardado al abrir la app */
+  // 'idle' hasta validar el token guardado
   status: 'idle' | 'loading' | 'ready';
   error: string | null;
-  /** true justo después de "Cerrar sesión": las rutas protegidas mandan al inicio y no al login */
+  // true al cerrar sesión: las rutas protegidas mandan al inicio, no al login
   loggedOut: boolean;
 }
 
@@ -37,7 +37,7 @@ export const register = createAsyncThunk('auth/register', async (body: Record<st
   }
 });
 
-/** Al iniciar la app: si hay token guardado, trae el usuario */
+// Al abrir la app: si hay token, traer el usuario
 export const restoreSession = createAsyncThunk('auth/restore', async (_: void, { rejectWithValue }) => {
   if (!localStorage.getItem(TOKEN_KEY)) return null;
   try {
@@ -58,7 +58,7 @@ const slice = createSlice({
       state.status = 'ready';
       state.loggedOut = true;
     },
-    /** El token venció o el usuario fue eliminado: se limpia la sesión y las rutas protegidas mandan al login */
+    // Token vencido o usuario eliminado: limpiar la sesión y mandar al login
     sessionExpired(state) {
       localStorage.removeItem(TOKEN_KEY);
       state.token = null;

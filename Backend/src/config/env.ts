@@ -19,5 +19,5 @@ export const env = {
   maxAvatarMb: Number(process.env.MAX_AVATAR_MB ?? 2),
 };
 
-// Todas las fechas "locales" (horarios de mentores, días) se calculan en esta zona horaria
+// Zona horaria para todas las fechas y horarios
 process.env.TZ = env.timezone;

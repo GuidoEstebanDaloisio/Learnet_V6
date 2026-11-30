@@ -12,7 +12,7 @@ import type { Session } from '../types';
 import { validated } from '../utils/forms';
 import { useLiveRefresh } from '../utils/live';
 
-/** Solicitudes de sesión recibidas (solo mentores) */
+// Solicitudes de sesión recibidas
 export default function Requests() {
   const { message } = App.useApp();
   const navigate = useNavigate();

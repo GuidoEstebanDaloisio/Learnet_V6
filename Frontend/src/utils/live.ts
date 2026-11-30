@@ -1,18 +1,14 @@
 import { useEffect, useRef } from 'react';
 import type { AppNotification } from '../types';
 
-/**
- * "Bus" de eventos en vivo dentro del navegador.
- * La campana recibe las notificaciones del servidor al instante y las reenvía con este evento,
- * así cualquier pantalla abierta (solicitudes, agenda, historial...) puede actualizarse sola.
- */
+// Avisos en vivo dentro del navegador
 const LIVE_EVENT = 'learnet:notification';
 
 export function emitLive(n: AppNotification) {
   window.dispatchEvent(new CustomEvent<AppNotification>(LIVE_EVENT, { detail: n }));
 }
 
-/** Ejecuta `onEvent` cada vez que llega una notificación de alguno de los tipos indicados */
+// Ejecutar onEvent cuando llega una notificación de esos tipos
 export function useLiveRefresh(types: AppNotification['type'][] | 'all', onEvent: () => void) {
   const cb = useRef(onEvent);
   cb.current = onEvent;

@@ -24,7 +24,7 @@ export default function EditProfile() {
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Se piden los datos frescos (incluye la credencial del admin, que no viaja en el login)
+  // Pedir los datos actualizados (incluye la credencial del admin)
   useEffect(() => {
     authApi
       .me()

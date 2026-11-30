@@ -6,7 +6,7 @@ interface State {
   hasError: boolean;
 }
 
-/** Captura errores de renderizado, los loguea y muestra una pantalla de recuperación */
+// En caso de errores de pantalla, loguearlos, mostrar un aviso de recarga
 export default class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { hasError: false };
 

@@ -128,7 +128,7 @@ export interface AppNotification {
   createdAt: string;
 }
 
-/** Disponibilidad de un día en el calendario para pedir sesión */
+// Disponibilidad de un día en el calendario
 export interface DayAvailability {
   level: 'none' | 'few' | 'ok';
   free: number;

@@ -1,4 +1,4 @@
-/* Estilos globales. Todos los valores salen de theme/theme.ts vía variables CSS. */
+/* Estilos globales (los valores salen de theme.ts) */
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -17,7 +17,7 @@ a { color: inherit; }
 .container { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 var(--gutter); }
 @media (max-width: 640px) { .container { padding: 0 var(--gutter-m); } }
 
-/* ---------- Header ---------- */
+/* -----------------BARRA SUPERIOR----------------- */
 .app-header { position: sticky; top: 0; z-index: 100; background: var(--c-ink); }
 .app-header__inner { display: flex; align-items: center; gap: 24px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-family: var(--f-heading); font-weight: 800; font-size: 22px; }
@@ -25,7 +25,7 @@ a { color: inherit; }
 .app-header .ant-menu { flex: 1; min-width: 0; background: transparent; border: 0; }
 .app-header__right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
-/* ---------- Páginas ---------- */
+/* -----------------PÁGINAS----------------- */
 .page { padding: 32px 0 64px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .page-head h1 { font-size: var(--fs-xxl); line-height: 1.1; }
@@ -35,7 +35,7 @@ a { color: inherit; }
 .muted { color: var(--c-muted); }
 @media (max-width: 640px) { .page-head h1 { font-size: var(--fs-xl); } }
 
-/* ---------- Hero (home) ---------- */
+/* -----------------INICIO----------------- */
 .hero {
   position: relative;
   color: #fff;
@@ -84,7 +84,7 @@ a { color: inherit; }
 .split-cta p { color: var(--c-muted); margin: 0 0 20px; line-height: 1.55; }
 @media (max-width: 800px) { .split-cta { grid-template-columns: 1fr; } .split-cta > div + div { border-left: 0; border-top: 1px solid var(--c-grid); } }
 
-/* ---------- Explorar ---------- */
+/* -----------------EXPLORAR----------------- */
 .explore { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
 .filters { position: sticky; top: 88px; background: var(--c-surface); border: 1px solid var(--c-grid); border-radius: var(--r-lg); padding: 20px; }
 .filters h3 { font-size: 16px; margin: 0 0 10px; }
@@ -100,7 +100,7 @@ a { color: inherit; }
 .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* ---------- Perfil ---------- */
+/* -----------------PERFIL----------------- */
 .profile-head { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; background: var(--c-surface); border: 1px solid var(--c-grid); border-radius: var(--r-lg); padding: 28px; }
 .profile-head h1 { font-size: var(--fs-xxl); }
 .profile-head__actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -112,12 +112,12 @@ a { color: inherit; }
 .section-title { font-size: 20px; margin: 0 0 14px; }
 .rating-big { font-family: var(--f-heading); font-size: 48px; font-weight: 800; color: var(--c-ink); line-height: 1; }
 
-/* ---------- Sesiones ---------- */
+/* -----------------SESIONES----------------- */
 .session-list { display: flex; flex-direction: column; gap: 14px; }
 .session-card__when { font-family: var(--f-heading); font-weight: 700; color: var(--c-ink); }
 .agenda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
 @media (max-width: 1000px) { .agenda { grid-template-columns: 1fr; } }
-/* ---------- Calendario para pedir sesión: disponibilidad por día ---------- */
+/* -----------------CALENDARIO DE DISPONIBILIDAD----------------- */
 .slot-day { position: relative; }
 .slot-day--ok::after, .slot-day--few::after {
   content: ''; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%);
@@ -132,8 +132,8 @@ a { color: inherit; }
 .slot-legend__dot--few { background: var(--c-warning); }
 .slot-legend__dot--none { border: 1px solid var(--c-muted); }
 
-/* ---------- Notificaciones ---------- */
-/* En el celular el panel ocupa todo el ancho (con 16px de margen) en lugar de salirse por la izquierda */
+/* -----------------NOTIFICACIONES----------------- */
+/* En el celular el panel ocupa todo el ancho */
 @media (max-width: 640px) {
   .notif-popover { left: 16px !important; width: calc(100vw - 32px); max-width: none; }
   .notif-popover .notif { width: calc(100vw - 32px); }
@@ -158,7 +158,7 @@ a { color: inherit; }
 .cal-header { display: flex; align-items: center; gap: 8px; padding: 0 0 12px; }
 .cal-header__month { width: 190px; }
 .cal-header__month input { font-family: var(--f-heading); font-weight: 700; font-size: 18px !important; color: var(--c-ink) !important; text-align: center; cursor: pointer; }
-/* Sin día elegido: AntD igual marca la fecha que usa para mostrar el mes; se oculta esa marca */
+/* Sin día elegido: ocultar la marca que pone AntD */
 .cal--no-selection .ant-picker-cell-selected .ant-picker-calendar-date { background: transparent !important; }
 .cal--no-selection .ant-picker-cell-selected .ant-picker-calendar-date-value { color: var(--c-text) !important; }
 .cal-cell { display: flex; flex-direction: column; gap: 2px; }
@@ -166,13 +166,13 @@ a { color: inherit; }
 .cal-dot--session { background: var(--c-ink-soft); color: var(--c-ink); }
 .cal-dot--off { background: #F8E1DD; color: var(--c-danger); white-space: normal; cursor: pointer; }
 
-/* ---------- Dashboard ---------- */
+/* -----------------DASHBOARD----------------- */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .stat { background: var(--c-surface); border: 1px solid var(--c-grid); border-radius: var(--r-lg); padding: 20px 22px; }
 .stat__value { font-family: var(--f-heading); font-size: 40px; font-weight: 800; color: var(--c-ink); line-height: 1.1; }
 .stat__label { color: var(--c-muted); }
 
-/* ---------- Auth ---------- */
+/* -----------------LOGIN Y REGISTRO----------------- */
 .auth { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 40px 16px; }
 .auth__card { width: 100%; max-width: 480px; }
 .auth__card--wide { max-width: 720px; }
@@ -192,5 +192,4 @@ a { color: inherit; }
 
 .empty { text-align: center; padding: 48px 16px; color: var(--c-muted); }
 
-/* Movimiento reducido: lo maneja Ant Design desde theme.ts (token motion). No cortar animaciones con CSS:
-   los menús y modales de AntD esperan el fin de la animación para volverse interactivos. */
+/* No cortar animaciones acá: "reducir animaciones" se maneja en theme.ts */

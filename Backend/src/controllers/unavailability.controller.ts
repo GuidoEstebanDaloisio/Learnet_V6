@@ -3,11 +3,7 @@ import { Unavailability, Session } from '../models';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError';
 import { assertObjectId, formatDate, parseDate } from '../utils/helpers';
 
-/**
- * Indicar período fuera de servicio. Dos modos:
- * - { day: 'YYYY-MM-DD' } -> día completo (de 00:00 a 23:59 de ese día)
- * - { from, to }          -> rango desde/hasta con fecha y hora (sirve para unas horas o varios días)
- */
+// Marcar ausencia (día completo o rango)
 export async function createUnavailability(req: Request, res: Response) {
   const body = req.body ?? {};
   let from: Date;
@@ -16,8 +12,8 @@ export async function createUnavailability(req: Request, res: Response) {
   if (allDay) {
     const [y, m, d] = String(body.day).split('-').map(Number);
     if (!y || !m || !d) throw badRequest('Día inválido');
-    from = new Date(y, m - 1, d, 0, 0); // zona horaria de la app (APP_TIMEZONE)
-    to = new Date(y, m - 1, d + 1, 0, 0); // hasta el final del día (23:59 inclusive)
+    from = new Date(y, m - 1, d, 0, 0); // en la zona horaria de la app
+    to = new Date(y, m - 1, d + 1, 0, 0); // hasta las 23:59
   } else {
     from = parseDate(body.from, 'Desde');
     to = parseDate(body.to, 'Hasta');
@@ -25,7 +21,7 @@ export async function createUnavailability(req: Request, res: Response) {
   if (to <= from) throw badRequest('"Hasta" debe ser posterior a "Desde"');
   if (to.getTime() <= Date.now()) throw badRequest('El período debe ser futuro');
 
-  // Lo que ya pasó no importa: solo se revisan choques desde ahora en adelante
+  // Revisar choques solo desde ahora (lo anterior no importa)
   const checkFrom = new Date(Math.max(from.getTime(), Date.now()));
   const busy = await Session.findOne({
     mentor: req.user!.id,
@@ -44,7 +40,7 @@ export async function createUnavailability(req: Request, res: Response) {
   res.status(201).json(item);
 }
 
-/** Volver a ponerse como disponible en ese período */
+// Quitar ausencia (de nuevo disponible)
 export async function deleteUnavailability(req: Request, res: Response) {
   const item = await Unavailability.findById(assertObjectId(req.params.id));
   if (!item) throw notFound();

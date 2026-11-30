@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-/** Normaliza el nombre para detectar repetidos: "Programación" == "programacion" */
+// Normalizar el nombre para detectar repetidos
 export const topicKey = (name: string) =>
   name.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 

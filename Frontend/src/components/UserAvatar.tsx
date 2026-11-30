@@ -8,7 +8,7 @@ interface Props {
   size?: number;
 }
 
-/** Foto de perfil. Si el usuario no subió una, se muestra la inicial de su nombre. */
+// Foto de perfil o inicial del nombre
 export default function UserAvatar({ user, size = 40 }: Props) {
   const initial = user?.firstName?.[0]?.toUpperCase() ?? '?';
   return (

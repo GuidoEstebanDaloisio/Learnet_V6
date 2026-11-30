@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 export const ROLES = ['admin', 'mentor', 'student'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** Franja horaria laboral de un mentor. day: 0=Domingo ... 6=Sábado */
+// Franja horaria del mentor (day: 0 = domingo    6 = sábado)
 const scheduleSchema = new Schema(
   {
     day: { type: Number, min: 0, max: 6, required: true },
@@ -19,15 +19,15 @@ const userSchema = new Schema(
     firstName: { type: String, required: true, trim: true, maxlength: 60 },
     lastName: { type: String, required: true, trim: true, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true, select: false },
+    password: { type: String, required: true, select: false }, // a no ser que se pida no se devuelve en consultas
     role: { type: String, enum: ROLES, required: true },
     birthDate: { type: Date, required: true },
-    avatar: { type: String, default: null }, // ruta relativa en /uploads; null => avatar con inicial
+    avatar: { type: String, default: null }, // ruta en /uploads o null y se muestra la inicial
 
-    // Solo administradores: credencial (visible únicamente para sí mismo)
+    // ADMIN
     credential: { type: String, select: false },
 
-    // Solo mentores
+    // MENTOR
     experience: { type: String, maxlength: 2000 },
     about: { type: String, maxlength: 2000 },
     price: { type: Number, min: 0 },

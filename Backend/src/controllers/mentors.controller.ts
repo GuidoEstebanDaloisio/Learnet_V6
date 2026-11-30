@@ -11,10 +11,7 @@ const SORTS: Record<string, Record<string, 1 | -1>> = {
   priceAsc: { price: 1 },
 };
 
-/**
- * Explorar mentores (público). Busca por nombre, experiencia, "sobre mí",
- * títulos de mentorías y temas (área de conocimiento).
- */
+// Busca por palabra clave: nombre, experiencia, sobre mí, títulos de mentorías y temas
 export async function exploreMentors(req: Request, res: Response) {
   const { search, topic, minPrice, maxPrice, sort } = req.query;
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -54,7 +51,7 @@ export async function exploreMentors(req: Request, res: Response) {
       .lean(),
   ]);
 
-  // Temas que enseña cada mentor (para mostrar chips en la card)
+  // Temas de cada mentor
   const ms = await Mentorship.find({ deleted: false, mentor: { $in: mentors.map((m) => m._id) } })
     .populate<{ topics: { _id: Types.ObjectId; name: string }[] }>('topics', 'name')
     .lean();
@@ -76,7 +73,7 @@ export async function exploreMentors(req: Request, res: Response) {
   });
 }
 
-/** Precio mínimo y máximo entre los mentores (para el slider del filtro) */
+// Precio mínimo y máximo de los mentores
 export async function priceRange(_req: Request, res: Response) {
   const [min, max] = await Promise.all([
     User.findOne({ role: 'mentor' }).sort({ price: 1 }).select('price').lean(),

@@ -20,7 +20,7 @@ const KINDS: { value: Kind; title: string; text: string; icon: ReactNode }[] = [
 
 export default function Register() {
   const [params] = useSearchParams();
-  // Desde el inicio se puede llegar con ?tipo=mentor o ?tipo=student y se salta la elección
+  // Con ?tipo=mentor o ?tipo=student se salta la elección
   const initial = params.get('tipo');
   const [kind, setKind] = useState<Kind | null>(initial === 'mentor' || initial === 'student' ? initial : null);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +41,7 @@ export default function Register() {
     setSubmitting(false);
   };
 
-  // Paso 1: elegir el tipo de cuenta
+  // Primero elije el tipo de cuenta
   if (!kind)
     return (
       <div className="auth">
@@ -64,7 +64,7 @@ export default function Register() {
       </div>
     );
 
-  // Paso 2: formulario del tipo elegido
+  // Luego se le pasa el formulario del tipo elegido
   const chosen = KINDS.find((k) => k.value === kind)!;
   return (
     <div className="auth">

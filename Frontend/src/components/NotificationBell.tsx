@@ -8,14 +8,11 @@ import { emitLive } from '../utils/live';
 import { fmtAgo } from '../utils/format';
 import type { AppNotification } from '../types';
 
-/**
- * Las notificaciones llegan al instante por una conexión abierta con el servidor (Server-Sent Events).
- * Además, cada 60 s se consulta la lista por si la conexión se cortó sin que el navegador lo note.
- */
+// Llegan al instante (Server-Sent Events) cada 60 s se revisa la lista por si acaso
 const POLL_MS = 60_000;
 const RECONNECT_MS = 5_000;
 
-/** Color del punto según el tipo de aviso: verde = buena noticia, rojo = rechazo o cancelación */
+// Color según el tipo
 const tone = (type: AppNotification['type']) =>
   type.endsWith('rejected') || type.endsWith('cancelled')
     ? 'var(--c-danger)'
@@ -42,7 +39,7 @@ export default function NotificationBell() {
       .catch(() => undefined);
   }, []);
 
-  // Al cambiar de página, al abrir la campana y cada 30 segundos
+  // Recargar al cambiar de página, al abrir la campana y cada 60 s
   useEffect(load, [load, pathname]);
   useEffect(() => {
     const t = setInterval(() => document.visibilityState === 'visible' && load(), POLL_MS);
@@ -52,7 +49,7 @@ export default function NotificationBell() {
     if (open) load();
   }, [open, load]);
 
-  // Conexión en tiempo real: cada notificación nueva aparece en la campana y como aviso emergente
+  // Conexión en tiempo real: cada notificación nueva va a la campana y a un aviso emergente
   useEffect(() => {
     let source: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -84,7 +81,7 @@ export default function NotificationBell() {
           });
         });
         source.onerror = () => {
-          // El ticket es de un solo uso: se cierra y se vuelve a pedir uno nuevo
+          // El ticket es de un solo uso: cerrar y pedir uno nuevo
           source?.close();
           if (!closed) retry = setTimeout(connect, RECONNECT_MS);
         };

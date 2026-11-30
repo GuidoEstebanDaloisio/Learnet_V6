@@ -8,7 +8,7 @@ import { notify, notifyAdmins } from '../services/notifications';
 
 const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
 
-/** Denunciar a un usuario (cualquier usuario logueado, a otro que no sea él mismo) */
+// Denuncia a usuario
 export async function createReport(req: Request, res: Response) {
   const reportedId = assertObjectId(req.body?.reportedUser, 'Usuario denunciado');
   if (reportedId === req.user!.id) throw badRequest('No podés denunciarte a vos mismo');
@@ -33,7 +33,8 @@ export async function createReport(req: Request, res: Response) {
   res.status(201).json(r);
 }
 
-/** Mentor solicita un tema nuevo */
+
+// Mentor solicita tema nuevo
 export async function createTopicRequest(req: Request, res: Response) {
   const topicName = String(req.body?.topicName ?? '').trim();
   const topicDescription = String(req.body?.topicDescription ?? '').trim();
@@ -56,10 +57,9 @@ export async function createTopicRequest(req: Request, res: Response) {
   res.status(201).json(r);
 }
 
-/**
- * Listado para admins. Filtros combinables (separados por coma):
- * pending, completed (estado) y report, topic (tipo)
- */
+
+
+// Lista de solicitudes para admins y filtros 
 export async function listRequests(req: Request, res: Response) {
   const filters = String(req.query.filters ?? '').split(',').filter(Boolean);
   const statuses = filters.filter((f) => f === 'pending' || f === 'completed');
@@ -104,7 +104,9 @@ export async function completeRequest(req: Request, res: Response) {
   res.json(await close(r, req.user!.id, 'completed'));
 }
 
-/** Rechaza una solicitud. Para los pedidos de tema el motivo es obligatorio y se le avisa al mentor. */
+
+
+// Rechazar solicitud
 export async function rejectRequest(req: Request, res: Response) {
   const r = await pendingRequest(req.params.id);
   const reason = String(req.body?.reason ?? '').trim();
@@ -113,8 +115,8 @@ export async function rejectRequest(req: Request, res: Response) {
     r.rejectionReason = reason;
   }
   await close(r, req.user!.id, 'rejected');
-  if (r.type === 'topic')
-    await notify(r.requester, {
+  if (r.type === 'topic')   // El motivo del no querer el tema es obligatorio
+    await notify(r.requester, { // se le avisa al mentor
       type: 'topic_rejected',
       title: `Tu pedido del tema "${r.topicName}" fue rechazado`,
       message: `Motivo: ${reason}`,
@@ -123,11 +125,11 @@ export async function rejectRequest(req: Request, res: Response) {
   res.json(r);
 }
 
-/** Acepta un pedido de tema: crea el tema (con los datos posiblemente editados por el admin) */
+// Aceptar solicitud de tema
 export async function acceptTopicRequest(req: Request, res: Response) {
   const r = await pendingRequest(req.params.id);
   if (r.type !== 'topic') throw badRequest('La solicitud no es un pedido de tema');
-  const topic = await createTopicRecord(req.body?.name ?? r.topicName, req.body?.description ?? r.topicDescription);
+  const topic = await createTopicRecord(req.body?.name ?? r.topicName, req.body?.description ?? r.topicDescription);  // y lo crea
   await close(r, req.user!.id, 'completed');
   const renamed = topic.name !== r.topicName;
   await notify(r.requester, {
@@ -141,7 +143,7 @@ export async function acceptTopicRequest(req: Request, res: Response) {
   res.json({ request: r, topic });
 }
 
-/** Elimina al usuario denunciado y cierra la denuncia */
+// Eliminar al usuario denunciado y cerrar denuncia
 export async function deleteReportedUser(req: Request, res: Response) {
   const r = await pendingRequest(req.params.id);
   if (r.type !== 'report' || !r.reportedUser) throw badRequest('La solicitud no es una denuncia');

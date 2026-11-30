@@ -12,15 +12,15 @@ export const DAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 export const fullName = (u?: UserRef | User) => (u ? `${u.firstName} ${u.lastName}` : 'Usuario eliminado');
 export const fmtDate = (d?: string | Date) => (d ? dayjs(d).format('DD/MM/YYYY') : '-');
-/** Las fechas de nacimiento se guardan como día calendario (00:00 UTC): se toma solo la parte YYYY-MM-DD */
+// Fecha de nacimiento: usar solo YYYY-MM-DD para que no cambie de día por la zona horaria
 export const birthDay = (d: string) => dayjs(d.slice(0, 10));
 export const fmtBirth = (d?: string) => (d ? birthDay(d).format('DD/MM/YYYY') : '-');
 export const fmtDateTime = (d?: string | Date) => (d ? dayjs(d).format('ddd DD/MM/YYYY · HH:mm') : '-');
-/** "hace 5 minutos", "hace 2 días" */
+// Ej: "hace 5 minutos"
 export const fmtAgo = (d: string | Date) => dayjs(d).fromNow();
 export const fmtTime = (d: string | Date) => dayjs(d).format('HH:mm');
 
-/** Texto de un período fuera de servicio: "Todo el día", "de 09:00 a 13:00" o desde/hasta en días distintos */
+// Texto de una ausencia: "Todo el día", "de 09:00 a 13:00" o desde/hasta
 export function fmtPeriod(p: { from: string; to: string; allDay?: boolean }) {
   const from = dayjs(p.from);
   const to = dayjs(p.to);

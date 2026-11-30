@@ -5,12 +5,7 @@ import winston from 'winston';
 const logDir = path.resolve(__dirname, '../../logs');
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
-/**
- * Logger central de la aplicación.
- * - logs/error.log: solo errores (con stack trace)
- * - logs/combined.log: todo
- * - consola: todo, con colores
- */
+// Logger: errores en logs/error.log, todo en logs/combined.log y en la consola
 export const logger = winston.createLogger({
   level: 'info',
   format: winston.format.combine(
